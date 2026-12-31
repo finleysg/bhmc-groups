@@ -30,6 +30,6 @@ jobs:
         run: pnpm db:up
       - name: Migrate an empty database
         run: pnpm db:migrate
-      - run: pnpm test
       - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test
       - run: pnpm test:e2e

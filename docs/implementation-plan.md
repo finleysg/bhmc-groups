@@ -150,4 +150,4 @@ flowchart LR
 | API client generator | `openapi-typescript` 7.13 will not install alongside TypeScript 7. `@hey-api/openapi-ts` declares support, but has not been run. PR 1 settles this. |
 | MySQL | The DigitalOcean instance runs 8.4, confirmed by Stuart. MySQL 8.4.13 also runs in the cloud environment used for this work, so database tests can run there. |
 | Hosting | CapRover can deploy a prebuilt image ([docs](https://caprover.com/docs/deployments)). The BHMC server itself has not been inspected. |
-| Handicap allowances | Not rechecked: the USGA pages could not be opened. PRs 2, 15, and 16 must confirm each percentage against Appendix C. |
+| Handicap allowances | Every USGA-based default in the technical plan matches Appendix C of the 2024 Rules of Handicapping, read in the [copy published by GolfRSA](https://www.golfrsa.com/wp-content/uploads/2024/01/WHS_Rules_of_Handicapping_2024.pdf) because the USGA pages could not be opened. Individual stroke play and Stableford are 95% for fields of 30 to 100 players, and 100% can be used below 30. |
