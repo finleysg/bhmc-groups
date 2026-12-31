@@ -1,4 +1,4 @@
-# TTime technical plan
+# BHMC Groups technical plan
 
 Status: Planning complete. Product decisions are resolved through the requirements interview. The implementation design records the recommended engineering approach; package compatibility, reference calculations, and deployment sizing will be verified during delivery.
 
@@ -172,7 +172,7 @@ Revised again 2026-12-31: hosting moves from DigitalOcean App Platform to the ex
 
 ### Payouts and ties
 
-- TTime calculates entry fees, prizes, refunds, and each player's net balance. Players settle actual payments outside the app in the initial release. Future invitation fees are a separate feature.
+- BHMC Groups calculates entry fees, prizes, refunds, and each player's net balance. Players settle actual payments outside the app in the initial release. Future invitation fees are a separate feature.
 - When a side game has no winners at all, return its buy-in to the contributing players and show the refund in the payout summary.
 - When no tie break is selected, tied players or teams split the combined prize money for the places they occupy. For example, two teams tied for first split the first- and second-place prizes equally.
 - In The Lawler's winner-only team pots, tied winners split the relevant pot equally.
@@ -233,7 +233,7 @@ Use a TypeScript monorepo with pnpm workspaces and Turborepo. Keep application-s
 | Web | React, Vite, mobile-first responsive UI, installable as a home-screen web app | The complete workflow: phone scoring and desktop setup |
 | Offline storage | IndexedDB with Dexie; Workbox service worker | Transactional local scores, pending commands, and cached application assets |
 | API | NestJS modular monolith; REST and OpenAPI | One authorization and transaction boundary |
-| Persistence | TypeORM with mysql2; the existing DigitalOcean MySQL instance, with a database and login used only by TTime | Relational constraints, migrations, and transactional writes |
+| Persistence | TypeORM with mysql2; the existing DigitalOcean MySQL instance, with a database and login used only by BHMC Groups | Relational constraints, migrations, and transactional writes |
 | Live updates | Authenticated WebSocket notifications plus REST snapshots | Notify clients of committed revisions; recover after reconnect |
 | Background work | Transactional MySQL outbox processed by a NestJS job module | Retry notifications and scheduled registration actions |
 
@@ -351,7 +351,7 @@ Finalization is an online organizer command containing the working revision that
 
 Missing or X-dependent totals remain visibly incomplete/unranked; the organizer may fill missing scores. A late upload never rewrites an official result. Republish only through organizer finalization, retaining prior publications and the differences between them. Daily and overall Amateurs results must record their input round revisions so a day-one correction cannot silently rewrite the two-day award.
 
-Use exact integer-cent allocations. Calculate ideal shares, allocate whole cents, and distribute residual cents by largest remainder with a stable entrant-ID tiebreaker. Apply the procedure at pot, tied-place, and teammate splits. Paid-place percentages must total 100%; recommend a winner-only default when a generic prize pool is first configured. As an implementation fallback, refund any unawardable place allocation to contributors if insufficient eligible finishers remain, preserving the agreed ability to finalize with incomplete entries. Assert that prizes plus refunds equal contributions for every pot. These are calculated obligations, not a record of funds held or payments processed by TTime.
+Use exact integer-cent allocations. Calculate ideal shares, allocate whole cents, and distribute residual cents by largest remainder with a stable entrant-ID tiebreaker. Apply the procedure at pot, tied-place, and teammate splits. Paid-place percentages must total 100%; recommend a winner-only default when a generic prize pool is first configured. As an implementation fallback, refund any unawardable place allocation to contributors if insufficient eligible finishers remain, preserving the agreed ability to finalize with incomplete entries. Assert that prizes plus refunds equal contributions for every pot. These are calculated obligations, not a record of funds held or payments processed by BHMC Groups.
 
 ### Scoring engine and format coverage
 

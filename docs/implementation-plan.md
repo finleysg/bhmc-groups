@@ -1,4 +1,4 @@
-# TTime implementation plan
+# BHMC Groups implementation plan
 
 Status: Proposed. No application code exists yet.
 
@@ -24,12 +24,12 @@ All four are engineering recommendations in the technical plan, not interview de
 
 ## Hosting
 
-TTime runs on the existing CapRover server at `groups.bhmc.org`, with its data in the existing DigitalOcean MySQL instance and nothing shared with bhmc.org. That affects the build in five ways:
+BHMC Groups runs on the existing CapRover server at `groups.bhmc.org`, with its data in the existing DigitalOcean MySQL instance and nothing shared with bhmc.org. That affects the build in five ways:
 
-- **Separate data.** TTime gets its own database on that instance and a login that can reach only that database. The connection uses TLS, and a small connection pool leaves room for whatever else uses the instance.
+- **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection uses TLS, and a small connection pool leaves room for whatever else uses the instance.
 - **Separate sign-in.** Browsers treat `groups.bhmc.org` and `bhmc.org` as the same site, so sharing nothing has to be enforced. The session cookie uses the `__Host-` prefix, which stops other BHMC sites setting or receiving it, and the API rejects changes whose `Origin` is not its own.
 - **Shared server.** The container gets a memory limit, and images are built in CI rather than on the server. Load tests run elsewhere, never on the server that hosts the live BHMC sites.
-- **Backups.** Confirm how the instance is backed up and for how long, and restore TTime's database as a test before release.
+- **Backups.** Confirm how the instance is backed up and for how long, and restore BHMC Groups's database as a test before release.
 - **Staging** is a second CapRover app with its own database and login on the same instance, for example at `groups-staging.bhmc.org`.
 
 ## Rules that are still missing
@@ -137,7 +137,7 @@ flowchart LR
 | Before | Need |
 | --- | --- |
 | PR 4 | A CapRover app and deploy token for staging, DNS for its address, and an email provider account with DNS records for sending from `groups.bhmc.org`. An iPhone and an Android phone for the offline test. |
-| PR 4 | A TTime database and login for staging on the DigitalOcean MySQL instance, and network access to it from the CapRover server. |
+| PR 4 | A BHMC Groups database and login for staging on the DigitalOcean MySQL instance, and network access to it from the CapRover server. |
 | PR 12 | One or two past Lawler rounds with scores, handicaps, and who won what. Results worked out by your group are a far better check than examples written by whoever wrote the code. |
 | PRs 14 to 19 | The same for any other format your group has played, especially The Amateurs. |
 
