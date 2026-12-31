@@ -1,4 +1,4 @@
-# TTime
+# BHMC Groups
 
 I want an app (mobile-first website, ~~iphone app, android app~~) to track a weekly golf game among 8-24 players (the number range is not exact). The app will orchestrate the following activities.
 
