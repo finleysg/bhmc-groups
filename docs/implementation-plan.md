@@ -29,7 +29,7 @@ BHMC Groups runs on the existing CapRover server at `groups.bhmc.org`, with its 
 - **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection uses TLS, and a small connection pool leaves room for whatever else uses the instance.
 - **Separate sign-in.** Browsers treat `groups.bhmc.org` and `bhmc.org` as the same site, so sharing nothing has to be enforced. The session cookie uses the `__Host-` prefix, which stops other BHMC sites setting or receiving it, and the API rejects changes whose `Origin` is not its own.
 - **Shared server.** The container gets a memory limit, and images are built in CI rather than on the server. Load tests run elsewhere, never on the server that hosts the live BHMC sites.
-- **Backups.** Confirm how the instance is backed up and for how long, and restore BHMC Groups's database as a test before release.
+- **Backups.** Confirm how the instance is backed up and for how long, and restore the BHMC Groups database as a test before release.
 - **Staging** is a second CapRover app with its own database and login on the same instance, for example at `groups-staging.bhmc.org`.
 
 ## Rules that are still missing
