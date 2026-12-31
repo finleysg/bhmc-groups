@@ -8,7 +8,7 @@ Where the original requirements and the confirmed interview decisions differ, th
 
 Revised 2026-12-31 for requirements edits made after the interview, which supersede the interview decisions they touch: the iPhone and Android apps are dropped and the mobile-first website is the only client; the email-or-text contact preference is dropped and email is the only notification channel; an IN response can carry optional notes; and scoring screens must be readable in bright sunlight.
 
-Revised again 2026-12-31: hosting moves from DigitalOcean App Platform and managed MySQL to the existing CapRover server at `groups.bhmc.org`.
+Revised again 2026-12-31: hosting moves from DigitalOcean App Platform to the existing CapRover server at `groups.bhmc.org`, with data in the existing DigitalOcean MySQL instance.
 
 ## Confirmed decisions
 
@@ -16,9 +16,9 @@ Revised again 2026-12-31: hosting moves from DigitalOcean App Platform and manag
 
 - Build the backend API with NestJS over MySQL.
 - Build one client: a mobile-first website in React. Share TypeScript scoring rules between the website and the NestJS backend.
-- Host on the existing CapRover server alongside the other BHMC sites, publicly at `groups.bhmc.org`. Share no data or accounts with bhmc.org. Other unselected technology choices can be recommended to fit the agreed architecture.
+- Host on the existing CapRover server alongside the other BHMC sites, publicly at `groups.bhmc.org`. Store data in the existing DigitalOcean MySQL instance. Share no data or accounts with bhmc.org. Other unselected technology choices can be recommended to fit the agreed architecture.
 - Plan the initial deployment for up to about twelve groups. Start with a small deployment that can scale as adoption grows. The validation section defines a conservative concurrent-game load target.
-- Hosting reuses the existing server, so there is no separate hosting budget. Email usage is budgeted separately. Start with a small NestJS service and increase capacity based on measured usage.
+- Hosting reuses the existing server and database instance, so there is no separate hosting budget. Email usage is budgeted separately. Start with a small NestJS service and increase capacity based on measured usage.
 - Initial launch is US-only. Use USD for buy-ins and payouts, and store each course's time zone explicitly for game times, joining deadlines, and tee times.
 - There is no fixed launch date. Deliver against readiness milestones, with every agreed launch format complete before public release.
 
@@ -233,7 +233,7 @@ Use a TypeScript monorepo with pnpm workspaces and Turborepo. Keep application-s
 | Web | React, Vite, mobile-first responsive UI, installable as a home-screen web app | The complete workflow: phone scoring and desktop setup |
 | Offline storage | IndexedDB with Dexie; Workbox service worker | Transactional local scores, pending commands, and cached application assets |
 | API | NestJS modular monolith; REST and OpenAPI | One authorization and transaction boundary |
-| Persistence | TypeORM with mysql2; MySQL 8.4, with a database and login used only by TTime | Relational constraints, migrations, and transactional writes |
+| Persistence | TypeORM with mysql2; the existing DigitalOcean MySQL instance, with a database and login used only by TTime | Relational constraints, migrations, and transactional writes |
 | Live updates | Authenticated WebSocket notifications plus REST snapshots | Notify clients of committed revisions; recover after reconnect |
 | Background work | Transactional MySQL outbox processed by a NestJS job module | Retry notifications and scheduled registration actions |
 
@@ -421,7 +421,7 @@ Put transactional email behind a provider adapter so the delivery service can ch
 
 Deploy one CapRover app: a container in which NestJS serves both the API and the built website, with a leased MySQL-outbox job loop in the same service. Separate the worker or add API instances only when usage warrants it; before multiple API instances, add shared fan-out for live notifications. Use TLS, secrets held in CapRover's app configuration, a health check, a container memory limit, and bounded database connection pools.
 
-Use isolated staging data and credentials. Schedule database backups that are stored off the server, then perform and document a restore drill before release. Monitor save/sync failures, unresolved conflicts, outbox age, authentication delivery failures, API latency, database saturation, and server memory and disk. Logs carry correlation IDs and redact authentication codes, tokens, and contact details.
+Use isolated staging data and credentials. Confirm the MySQL instance's backup schedule and retention, then perform and document a restore drill before release. Monitor save/sync failures, unresolved conflicts, outbox age, authentication delivery failures, API latency, database saturation, and server memory and disk. Logs carry correlation IDs and redact authentication codes, tokens, and contact details.
 
 ### Validation and release milestones
 
