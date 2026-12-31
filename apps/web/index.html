@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>BHMC Groups</title>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<script>
+			// Runs before the first paint, so a saved theme or text size never flashes.
+			// The keys match theme-toggle.tsx and lib/text-size.ts.
+			try {
+				const theme = localStorage.getItem("theme")
+				const dark = theme
+					? theme === "dark"
+					: window.matchMedia("(prefers-color-scheme: dark)").matches
+				document.documentElement.classList.toggle("dark", dark)
+				document.documentElement.dataset.textSize =
+					localStorage.getItem("bhmc-text-size") ?? "standard"
+			} catch {
+				// Storage is unavailable, so keep the defaults.
+			}
+		</script>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

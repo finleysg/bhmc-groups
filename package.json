@@ -1,0 +1,33 @@
+{
+	"name": "bhmc-groups",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"packageManager": "pnpm@10.28.0",
+	"scripts": {
+		"dev": "pnpm db:up && pnpm build:api && pnpm db:migrate && pnpm --recursive --parallel dev",
+		"build": "pnpm --recursive build",
+		"build:api": "pnpm --filter api build",
+		"start": "pnpm --filter api start",
+		"db:up": "docker compose up --detach --wait",
+		"db:migrate": "pnpm --filter api db:migrate",
+		"generate": "pnpm build:api && pnpm --filter api openapi && pnpm --filter web generate",
+		"lint": "eslint .",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"typecheck": "pnpm --recursive typecheck && tsc",
+		"test": "pnpm --recursive test",
+		"test:e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.63.0",
+		"@types/node": "^24.19.2",
+		"eslint": "^10.17.0",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"prettier": "^3.10.3",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.79.0"
+	}
+}

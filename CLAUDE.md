@@ -1,0 +1,29 @@
+# BHMC Groups
+
+Golf games for private groups. `docs/requirements.md` and `docs/technical-plan.md` say what to build, and `docs/implementation-plan.md` gives the order.
+
+## Layout
+
+- `apps/api`: NestJS API. In production it also serves the built website.
+- `apps/web`: React website (Vite, Tailwind CSS 4, shadcn/ui).
+- `e2e`: Playwright tests that run against the built app.
+
+## Commands
+
+Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
+
+| Command                                      | What it does                                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Starts MySQL, applies migrations, and runs the website at http://localhost:3400 and the API at http://localhost:3401               |
+| `pnpm build`                                 | Builds both apps                                                                                                                   |
+| `pnpm lint`, `pnpm format`, `pnpm typecheck` | Static checks                                                                                                                      |
+| `pnpm test`                                  | API tests against real MySQL. Run `pnpm db:up` first.                                                                              |
+| `pnpm test:e2e`                              | Browser tests. Run `pnpm build`, `pnpm db:up`, and `pnpm db:migrate` first.                                                        |
+| `pnpm generate`                              | Rewrites `apps/api/openapi.json` and the website's API types. Run it after changing an endpoint. CI fails if they are out of date. |
+| `pnpm --filter api db:generate`              | Writes a migration after a change to `apps/api/src/database/schema.ts`                                                             |
+
+## Conventions
+
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+- Color token names match bhmc.org and admin.bhmc.org (`finleysg/bhmc-admin`), so components can be copied from there. Only the values in `apps/web/src/global.css` differ.
+- MySQL listens on port 23306 locally. The credentials in `apps/api/.env.development` are for local use only.

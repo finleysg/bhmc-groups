@@ -1,0 +1,8 @@
+dist
+playwright-report
+test-results
+pnpm-lock.yaml
+docs
+apps/api/openapi.json
+apps/api/drizzle
+apps/web/src/lib/api-types.ts

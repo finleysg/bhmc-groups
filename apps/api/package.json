@@ -1,0 +1,37 @@
+{
+	"name": "api",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "pnpm run \"/^dev:/\"",
+		"dev:build": "tsc --project tsconfig.build.json --watch --preserveWatchOutput",
+		"dev:serve": "node --env-file=.env.development --watch dist/main.js",
+		"build": "tsc --project tsconfig.build.json",
+		"start": "node --env-file=.env.development dist/main.js",
+		"openapi": "node dist/openapi.js",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "node --env-file=.env.development dist/database/migrate.js",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@nestjs/common": "^12.8.0",
+		"@nestjs/core": "^12.8.0",
+		"@nestjs/platform-express": "^12.8.0",
+		"@nestjs/swagger": "^12.2.0",
+		"drizzle-orm": "^0.45.4",
+		"mysql2": "^3.27.0",
+		"reflect-metadata": "^0.2.2",
+		"rxjs": "^7.8.2"
+	},
+	"devDependencies": {
+		"@nestjs/testing": "^12.8.0",
+		"@types/express": "^5.0.6",
+		"@types/node": "^24.19.5",
+		"@types/supertest": "^7.2.1",
+		"drizzle-kit": "^0.31.11",
+		"supertest": "^7.3.2",
+		"typescript": "^5.9.3",
+		"vitest": "^5.1.2"
+	}
+}
