@@ -67,7 +67,7 @@ These are costly to add later, so the schema includes them even though the first
 
 | PR | Builds | Done when |
 | --- | --- | --- |
-| 1. Skeleton | Workspaces, NestJS health endpoint, React page, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. |
+| 1. Skeleton | Workspaces, NestJS health endpoint, React page with the BHMC-based teal theme and page frame, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. Stuart approves the look beside bhmc.org. |
 | 2. Scoring core | Course and playing handicap, stroke allocation, net and gross low total, Stableford | Fixtures pass in Node and in a browser. They cover plus handicaps, handicaps over 18, and rounding at .5. |
 | 3. Sign-in and profile | Emailed codes, sessions, profile, contact-sharing settings, email adapter | Tests cover expired, reused, and over-attempted codes. A browser test signs in, edits the profile, and signs out. |
 | 4. Staging and offline trial | Container image, CapRover staging app, sending domain, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |

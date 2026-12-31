@@ -323,6 +323,36 @@ Design the scoring screens and leaderboard for direct sunlight first:
 - Never signal sync state, conflicts, handicap strokes, or under/over par by color alone; pair color with text, shape, or an icon.
 - Respect the phone's text-size settings, and show fewer items per screen rather than shrinking text.
 
+### Visual style
+
+Base the look on bhmc.org and admin.bhmc.org, with a separate palette whose primary color is teal. Both sites live in the [bhmc-admin](https://github.com/finleysg/bhmc-admin) repository and already share one design, differing mainly in primary color: navy for the public site and jade for admin.
+
+Carry over from those sites:
+
+- Tailwind CSS 4 with shadcn/ui components (New York style, slate base) and Lucide icons.
+- The same color token names, so components can be copied between projects unchanged.
+- Montserrat headings, Open Sans body text, and a 0.5rem corner radius. Bundle the font files so they work offline.
+- The page frame: a sticky header in the primary color, a sidebar on wide screens, and a slide-out menu on phones.
+- The Standard, Larger, and Largest text-size setting, and light and dark themes.
+- Scorecard marks: circles for under par and squares for over par.
+
+| Token | Light | Dark | Note |
+| --- | --- | --- | --- |
+| `primary`, `header`, `ring` | `184 78% 22%` | `182 60% 45%` | Dark-theme header uses the card color, as on bhmc.org |
+| `primary-foreground` | `184 40% 98%` | `184 47% 8%` | 7.2:1 on primary in light |
+| `background` | `184 30% 98%` | `184 40% 10%` | |
+| `card`, `popover` | `0 0% 100%` | `184 47% 8%` | |
+| `foreground` | `184 24% 28%` | `184 20% 88%` | |
+| `muted`, `accent` | `184 40% 96%` | `184 33% 14%` | |
+| `muted-foreground` | `184 16% 38%` | `184 20% 65%` | |
+| `border`, `input` | `184 32% 91%` | `184 33% 17%` | |
+| `secondary` | `215 19% 35%` | `215 20% 65%` | Slate, as in admin; the public site's green is too close to teal |
+| `accent-cta` | `23 93% 52%` | `23 93% 46%` | Same orange as both sites, but with dark text because white is only 2.9:1 |
+
+Tokens not listed, such as `destructive`, keep the values used on bhmc.org.
+
+Scoring screens and the leaderboard keep this style but follow the sunlight rules above where they are stricter. There, use `184 40% 10%` for text, `184 16% 28%` for supporting text, `184 16% 45%` for control borders, and the larger sizes already listed. The standard buttons on the other sites are 36 px tall, which is too small for score entry.
+
 Profile settings include name, verified email, phone, self-maintained current handicap index, and contact sharing. Personal history distinguishes individual rounds, shared-team rounds, pickups, and official versus corrected results. Do not fabricate personal stroke totals from team cards or calculate an official handicap index from stored rounds.
 
 Formats and side games come from a versioned predefined catalog; users select and configure permitted settings but cannot create algorithms. A suggestion form records ideas for the system administrator. Invitations are free in this release; retain invitation records as a future billing boundary without implementing fee collection now.
