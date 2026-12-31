@@ -2,6 +2,7 @@ import { Controller, Get, Logger, ServiceUnavailableException } from "@nestjs/co
 import { ApiOkResponse, ApiProperty, ApiServiceUnavailableResponse } from "@nestjs/swagger"
 import { sql } from "drizzle-orm"
 
+import { Public } from "../auth/guards.js"
 import { DatabaseService } from "../database/database.service.js"
 
 class HealthDto {
@@ -9,6 +10,7 @@ class HealthDto {
 	status!: "ok"
 }
 
+@Public()
 @Controller("health")
 export class HealthController {
 	private readonly logger = new Logger(HealthController.name)

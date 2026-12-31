@@ -1,0 +1,32 @@
+import { randomUUID } from "node:crypto"
+
+import { expect, type Page } from "@playwright/test"
+
+/** An address no other test or earlier run has used, so it has no account or limits yet. */
+export const newEmail = () => `player-${randomUUID()}@example.com`
+
+/** Reads the code from Mailpit, which receives the app's email (see docker-compose.yml). */
+export async function emailedCode(email: string): Promise<string> {
+	const query = new URLSearchParams({ query: `to:${email}`, limit: "1" })
+	const response = await fetch(`http://localhost:28025/api/v1/search?${query}`)
+	const { messages } = (await response.json()) as { messages: { Subject: string }[] }
+	const code = messages[0]?.Subject.match(/^\d{6}/)?.[0]
+	if (!code) throw new Error(`No code was emailed to ${email}`)
+	return code
+}
+
+/** Signs in from the sign-in page, up to where a new player is asked for their name. */
+export async function signIn(page: Page, email: string) {
+	await page.getByLabel("Email").fill(email)
+	await page.getByRole("button", { name: "Email me a code" }).click()
+	const code = page.getByLabel("Code")
+	await expect(code).toBeFocused()
+	await code.fill(await emailedCode(email))
+	await page.getByRole("button", { name: "Sign in" }).click()
+	await expect(page.getByText("Welcome! Add your name")).toBeVisible()
+}
+
+export async function openNavigation(page: Page) {
+	const menu = page.getByRole("button", { name: "Open menu" })
+	if (await menu.isVisible()) await menu.click()
+}

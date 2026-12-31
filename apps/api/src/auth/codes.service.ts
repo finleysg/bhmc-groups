@@ -1,0 +1,158 @@
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto"
+
+import {
+	BadRequestException,
+	HttpException,
+	HttpStatus,
+	Injectable,
+	Logger,
+	ServiceUnavailableException,
+} from "@nestjs/common"
+import { and, count, desc, eq, gt, isNull, lt, max, sql } from "drizzle-orm"
+
+import { DatabaseService, type Transaction } from "../database/database.service.js"
+import { authChallenges } from "../database/schema.js"
+import { requireEnv } from "../env.js"
+import { MailService } from "../mail/mail.service.js"
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+const CODE_LIFETIME = 10 * MINUTE
+const MAX_ATTEMPTS = 5
+const RESEND_COOLDOWN = MINUTE
+const MAX_CODES_PER_EMAIL_PER_HOUR = 5
+// High enough for a whole field to sign in on the course's Wi-Fi.
+const MAX_CODES_PER_IP_PER_HOUR = 60
+
+/** Emailed one-time codes, which prove that someone can read an address. */
+@Injectable()
+export class CodesService {
+	private readonly logger = new Logger(CodesService.name)
+	private readonly secret = requireEnv("AUTH_SECRET")
+
+	constructor(
+		private readonly database: DatabaseService,
+		private readonly mail: MailService,
+	) {}
+
+	/** Emails a code. Pass userId when that player is changing their address to this one. */
+	async send(email: string, ip: string, userId: string | null = null): Promise<void> {
+		const { db } = this.database
+		const now = Date.now()
+		await db.delete(authChallenges).where(lt(authChallenges.createdAt, new Date(now - 24 * HOUR)))
+		await this.checkLimits(email, ip, now)
+
+		const id = randomUUID()
+		const code = randomInt(1_000_000).toString().padStart(6, "0")
+		await db.insert(authChallenges).values({
+			id,
+			email,
+			userId,
+			codeDigest: this.digest(id, code),
+			ip,
+			createdAt: new Date(now),
+			expiresAt: new Date(now + CODE_LIFETIME),
+		})
+
+		const purpose = userId ? "confirm your new email address for" : "sign in to"
+		try {
+			await this.mail.send({
+				to: email,
+				// First in the subject, so the code can be read from a notification.
+				subject: `${code} is your BHMC Groups code`,
+				text: `Enter this code to ${purpose} BHMC Groups:\n\n${code}\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email.\n`,
+			})
+		} catch (error) {
+			// Only the error's code, because its message can contain the address.
+			this.logger.error(`A code could not be emailed: ${(error as { code?: string }).code}`)
+			// Let the player try again without waiting.
+			await db.delete(authChallenges).where(eq(authChallenges.id, id))
+			throw new ServiceUnavailableException("We couldn't send the email. Try again.")
+		}
+	}
+
+	/**
+	 * Uses up a code and runs `work` in the same transaction, so a code works once, and is still
+	 * good if `work` fails. Throws if the code is wrong, expired, used, or tried too often.
+	 */
+	async redeem<T>(
+		email: string,
+		code: string,
+		userId: string | null,
+		work: (tx: Transaction) => Promise<T>,
+	): Promise<T> {
+		const { db } = this.database
+		const [challenge] = await db
+			.select()
+			.from(authChallenges)
+			.where(
+				and(
+					eq(authChallenges.email, email),
+					userId ? eq(authChallenges.userId, userId) : isNull(authChallenges.userId),
+				),
+			)
+			.orderBy(desc(authChallenges.createdAt))
+			.limit(1)
+		if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date()) {
+			throw new BadRequestException("That code has expired. Ask for a new one.")
+		}
+
+		// Count the attempt before checking it, so parallel guesses can't get past the limit.
+		const [counted] = await db
+			.update(authChallenges)
+			.set({ attempts: sql`${authChallenges.attempts} + 1` })
+			.where(and(eq(authChallenges.id, challenge.id), lt(authChallenges.attempts, MAX_ATTEMPTS)))
+		if (counted.affectedRows === 0) {
+			throw new BadRequestException("Too many wrong codes. Ask for a new one.")
+		}
+		const digest = this.digest(challenge.id, code)
+		if (!timingSafeEqual(Buffer.from(digest), Buffer.from(challenge.codeDigest))) {
+			throw new BadRequestException("That code isn't right. Check the newest email.")
+		}
+
+		return db.transaction(async (tx) => {
+			const [consumed] = await tx
+				.update(authChallenges)
+				.set({ consumedAt: new Date() })
+				.where(and(eq(authChallenges.id, challenge.id), isNull(authChallenges.consumedAt)))
+			if (consumed.affectedRows === 0) {
+				throw new BadRequestException("That code has been used. Ask for a new one.")
+			}
+			return work(tx)
+		})
+	}
+
+	// Simultaneous requests can each pass this check. The small connection pool keeps that to a few
+	// extra emails, and only the newest code works.
+	private async checkLimits(email: string, ip: string, now: number): Promise<void> {
+		const { db } = this.database
+		const lastHour = gt(authChallenges.createdAt, new Date(now - HOUR))
+		const [byEmail] = await db
+			.select({ sent: count(), latest: max(authChallenges.createdAt) })
+			.from(authChallenges)
+			.where(and(eq(authChallenges.email, email), lastHour))
+		if (byEmail.latest && byEmail.latest.getTime() > now - RESEND_COOLDOWN) {
+			throw tooManyRequests("Wait a minute before asking for another code.")
+		}
+		if (byEmail.sent >= MAX_CODES_PER_EMAIL_PER_HOUR) {
+			throw tooManyRequests("Too many codes were sent to that address. Try again in an hour.")
+		}
+		const [byIp] = await db
+			.select({ sent: count() })
+			.from(authChallenges)
+			.where(and(eq(authChallenges.ip, ip), lastHour))
+		if (byIp.sent >= MAX_CODES_PER_IP_PER_HOUR) {
+			throw tooManyRequests("Too many codes were sent from your network. Try again in an hour.")
+		}
+	}
+
+	// Keyed, because a plain hash of six digits is easily reversed.
+	private digest(challengeId: string, code: string): string {
+		return createHmac("sha256", this.secret).update(`${challengeId}:${code}`).digest("hex")
+	}
+}
+
+function tooManyRequests(message: string): HttpException {
+	return new HttpException({ message }, HttpStatus.TOO_MANY_REQUESTS)
+}

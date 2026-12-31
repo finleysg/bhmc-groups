@@ -1,26 +1,102 @@
+import { useEffect, useState } from "react"
+import { Navigate, Route, Routes } from "react-router"
+
+import { FormError } from "@/components/form-message"
 import { Header } from "@/components/header"
-import { ServerStatus } from "@/components/server-status"
 import { Sidebar } from "@/components/sidebar"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { api, errorMessage, OFFLINE_MESSAGE, type Profile } from "@/lib/api"
+import { HomePage } from "@/pages/home"
+import { ProfilePage } from "@/pages/profile"
+import { SignInPage } from "@/pages/sign-in"
+
+type Account =
+	| { status: "loading" }
+	| { status: "failed"; message: string }
+	| { status: "signed-out" }
+	| { status: "signed-in"; profile: Profile }
+
+async function loadAccount(): Promise<Account> {
+	try {
+		const { data, error, response } = await api.GET("/api/profile")
+		if (data) return { status: "signed-in", profile: data }
+		if (response.status === 401) return { status: "signed-out" }
+		return { status: "failed", message: errorMessage(error) }
+	} catch {
+		return { status: "failed", message: OFFLINE_MESSAGE }
+	}
+}
 
 export function App() {
+	const [account, setAccount] = useState<Account>({ status: "loading" })
+	const [signOutError, setSignOutError] = useState<string>()
+
+	useEffect(() => {
+		void loadAccount().then(setAccount)
+		// Any later request can find that the session has ended.
+		const middleware = {
+			onResponse({ response }: { response: Response }) {
+				if (response.status === 401) setAccount({ status: "signed-out" })
+			},
+		}
+		api.use(middleware)
+		return () => api.eject(middleware)
+	}, [])
+
+	const setProfile = (profile: Profile) => setAccount({ status: "signed-in", profile })
+
+	async function signOut() {
+		setSignOutError(undefined)
+		try {
+			const { response } = await api.DELETE("/api/auth/session")
+			if (response.ok) setAccount({ status: "signed-out" })
+			else if (response.status !== 401) setSignOutError("We couldn't sign you out. Try again.")
+		} catch {
+			setSignOutError(OFFLINE_MESSAGE)
+		}
+	}
+
+	// Without the navigation until there is somewhere to go.
+	const onSignOut = account.status === "signed-in" ? () => void signOut() : undefined
+
 	return (
 		<div className="flex min-h-screen flex-col">
-			<Header />
+			<Header onSignOut={onSignOut} />
 			<div className="flex flex-1">
-				<Sidebar />
+				{onSignOut && <Sidebar onSignOut={onSignOut} />}
 				<main className="min-w-0 flex-1 p-4 lg:p-6">
-					<h1 className="mb-4 text-2xl font-bold text-primary">BHMC Groups</h1>
-					<Card className="max-w-md">
-						<CardHeader>
-							<CardTitle>Server</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<ServerStatus />
-						</CardContent>
-					</Card>
+					<FormError message={signOutError} />
+					{account.status === "loading" && <p role="status">Loading…</p>}
+					{account.status === "failed" && (
+						<div className="flex flex-col items-start gap-4">
+							<FormError message={account.message} />
+							<Button onClick={() => void loadAccount().then(setAccount)}>Try again</Button>
+						</div>
+					)}
+					{account.status === "signed-out" && <SignInPage onSignIn={setProfile} />}
+					{account.status === "signed-in" && (
+						<SignedInRoutes profile={account.profile} onChange={setProfile} />
+					)}
 				</main>
 			</div>
 		</div>
+	)
+}
+
+function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) => void }) {
+	const profilePage = <ProfilePage {...props} />
+	return (
+		<Routes>
+			<Route path="/profile" element={profilePage} />
+			{props.profile.name ? (
+				<>
+					<Route path="/" element={<HomePage />} />
+					<Route path="*" element={<Navigate to="/" replace />} />
+				</>
+			) : (
+				// Others need to know who a player is, so every page asks for a name first.
+				<Route path="*" element={profilePage} />
+			)}
+		</Routes>
 	)
 }

@@ -15,5 +15,12 @@ services:
       timeout: 5s
       retries: 60
 
+  # Catches the email the app sends. Read it at http://localhost:28025.
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:21025:1025"
+      - "127.0.0.1:28025:8025"
+
 volumes:
   mysql-data:

@@ -1,24 +1,32 @@
-import { Home } from "lucide-react"
+import { Home, LogOut, UserRound } from "lucide-react"
+import { NavLink } from "react-router"
 
-export function SidebarNav() {
+const itemClass =
+	"flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+
+export function SidebarNav({ onSignOut }: { onSignOut: () => void }) {
 	return (
 		<nav className="flex flex-col gap-1 p-2">
-			<a
-				href="/"
-				aria-current="page"
-				className="flex items-center gap-3 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
-			>
+			<NavLink to="/" className={itemClass}>
 				<Home className="size-4" />
 				Home
-			</a>
+			</NavLink>
+			<NavLink to="/profile" className={itemClass}>
+				<UserRound className="size-4" />
+				Profile
+			</NavLink>
+			<button type="button" className={itemClass} onClick={onSignOut}>
+				<LogOut className="size-4" />
+				Sign out
+			</button>
 		</nav>
 	)
 }
 
-export function Sidebar() {
+export function Sidebar({ onSignOut }: { onSignOut: () => void }) {
 	return (
 		<aside className="hidden w-60 shrink-0 border-r bg-background lg:block">
-			<SidebarNav />
+			<SidebarNav onSignOut={onSignOut} />
 		</aside>
 	)
 }

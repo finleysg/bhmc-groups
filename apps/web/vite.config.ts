@@ -8,6 +8,7 @@ export default defineConfig({
 	server: {
 		port: 3400,
 		strictPort: true,
-		proxy: { "/api": "http://localhost:3401" },
+		// Keeps the Host header, which the API compares with Origin.
+		proxy: { "/api": { target: "http://localhost:3401", changeOrigin: false } },
 	},
 })

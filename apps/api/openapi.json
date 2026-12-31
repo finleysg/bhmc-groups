@@ -24,6 +24,318 @@
 					"Health"
 				]
 			}
+		},
+		"/api/auth/code": {
+			"post": {
+				"operationId": "AuthController_sendCode",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/EmailDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": ""
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			}
+		},
+		"/api/auth/session": {
+			"post": {
+				"operationId": "AuthController_signIn",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/EmailCodeDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProfileDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			},
+			"delete": {
+				"operationId": "AuthController_signOut",
+				"parameters": [],
+				"responses": {
+					"204": {
+						"description": ""
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			}
+		},
+		"/api/profile": {
+			"get": {
+				"operationId": "ProfileController_read",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProfileDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Profile"
+				]
+			},
+			"put": {
+				"operationId": "ProfileController_update",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateProfileDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProfileDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Profile"
+				]
+			}
+		},
+		"/api/profile/email/code": {
+			"post": {
+				"operationId": "ProfileController_sendEmailCode",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/EmailDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": ""
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Profile"
+				]
+			}
+		},
+		"/api/profile/email": {
+			"put": {
+				"operationId": "ProfileController_changeEmail",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/EmailCodeDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProfileDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Profile"
+				]
+			}
 		}
 	},
 	"info": {
@@ -48,6 +360,116 @@
 				},
 				"required": [
 					"status"
+				]
+			},
+			"EmailDto": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"email"
+				]
+			},
+			"ErrorDto": {
+				"type": "object",
+				"properties": {
+					"message": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"message"
+				]
+			},
+			"EmailCodeDto": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"type": "string"
+					},
+					"code": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"email",
+					"code"
+				]
+			},
+			"ProfileDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"nullable": true,
+						"description": "Null until the player adds it"
+					},
+					"phone": {
+						"type": "string",
+						"nullable": true
+					},
+					"handicapIndex": {
+						"type": "number",
+						"nullable": true,
+						"description": "A plus handicap is negative"
+					},
+					"shareEmail": {
+						"type": "boolean"
+					},
+					"sharePhone": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"id",
+					"email",
+					"name",
+					"phone",
+					"handicapIndex",
+					"shareEmail",
+					"sharePhone"
+				]
+			},
+			"UpdateProfileDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"phone": {
+						"type": "string",
+						"nullable": true,
+						"description": "Ten digits"
+					},
+					"handicapIndex": {
+						"type": "number",
+						"nullable": true,
+						"description": "A plus handicap is negative"
+					},
+					"shareEmail": {
+						"type": "boolean",
+						"description": "Whether members of the player's groups can see their email"
+					},
+					"sharePhone": {
+						"type": "boolean",
+						"description": "Whether members of the player's groups can see their phone number"
+					}
+				},
+				"required": [
+					"name",
+					"phone",
+					"handicapIndex",
+					"shareEmail",
+					"sharePhone"
 				]
 			}
 		}
