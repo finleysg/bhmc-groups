@@ -24,7 +24,7 @@ export function lowTotal(holes: Hole[], scores: HoleScore[], playingHandicap: nu
 	holes.forEach((hole, i) => {
 		const score = scores[i]
 		if (typeof score === "number") {
-			result.total += score - strokesOnHole(playingHandicap, hole.strokeIndex)
+			result.total += netScore(score, hole, playingHandicap)
 		} else {
 			result.complete = false
 		}
@@ -38,11 +38,18 @@ export function stableford(holes: Hole[], scores: HoleScore[], playingHandicap: 
 	holes.forEach((hole, i) => {
 		const score = scores[i]
 		if (typeof score === "number") {
-			const net = score - strokesOnHole(playingHandicap, hole.strokeIndex)
+			const net = netScore(score, hole, playingHandicap)
 			result.total += Math.max(0, hole.par + 2 - net)
 		} else if (score !== "pickup") {
 			result.complete = false
 		}
 	})
 	return result
+}
+
+function netScore(score: number, hole: Hole, playingHandicap: number): number {
+	if (!Number.isInteger(score) || score < 1) {
+		throw new RangeError(`A score must be a whole number of at least 1, not ${score}`)
+	}
+	return score - strokesOnHole(playingHandicap, hole.strokeIndex)
 }

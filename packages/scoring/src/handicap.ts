@@ -41,6 +41,10 @@ export function playingHandicap(
  * over after 18. A plus handicap gives strokes back from stroke index 18 down, as negatives.
  */
 export function strokesOnHole(playingHandicap: number, strokeIndex: number): number {
+	// An unrounded course handicap passed by mistake would quietly give the wrong strokes.
+	if (!Number.isInteger(playingHandicap)) {
+		throw new RangeError(`Playing handicap must be a whole number, not ${playingHandicap}`)
+	}
 	const everyHole = Math.floor(playingHandicap / 18)
 	const extra = playingHandicap - everyHole * 18
 	return everyHole + (strokeIndex <= extra ? 1 : 0)

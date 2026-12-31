@@ -54,6 +54,10 @@ describe("strokes on a hole", () => {
 		expect(holesGetting(-1)).toEqual(back)
 	})
 
+	test.each([17.5, -2.5, NaN])("an unrounded handicap of %d is refused", (handicap) => {
+		expect(() => strokesOnHole(handicap, 1)).toThrow(RangeError)
+	})
+
 	test("a round's strokes always add up to the handicap", () => {
 		for (let handicap = -10; handicap <= 54; handicap++) {
 			const strokes = range(1, 18).map((strokeIndex) => strokesOnHole(handicap, strokeIndex))

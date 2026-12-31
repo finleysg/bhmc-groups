@@ -58,6 +58,11 @@ test.each([
 	expect(stableford([{ par: 5, strokeIndex: 1 }], [score], 0).total).toBe(points)
 })
 
+test.each([0, -1, 4.5, NaN])("a score of %d is refused", (score) => {
+	expect(() => lowTotal(holes, [score], 0)).toThrow(RangeError)
+	expect(() => stableford(holes, [score], 0)).toThrow(RangeError)
+})
+
 describe("holes without a number", () => {
 	// Hole 1 is a net par worth 2 points for the 14 handicap, on a gross 5.
 	const withFirstHole = (score: HoleScore) => [score, ...rounds[0].scores.slice(1)]
