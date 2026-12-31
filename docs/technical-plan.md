@@ -233,7 +233,7 @@ Use a TypeScript monorepo with pnpm workspaces and Turborepo. Keep application-s
 | Web | React, Vite, mobile-first responsive UI, installable as a home-screen web app | The complete workflow: phone scoring and desktop setup |
 | Offline storage | IndexedDB with Dexie; Workbox service worker | Transactional local scores, pending commands, and cached application assets |
 | API | NestJS modular monolith; REST and OpenAPI | One authorization and transaction boundary |
-| Persistence | TypeORM with mysql2; the existing DigitalOcean MySQL instance, with a database and login used only by BHMC Groups | Relational constraints, migrations, and transactional writes |
+| Persistence | Drizzle with mysql2, as in bhmc-admin; the existing DigitalOcean MySQL instance, with a database and login used only by BHMC Groups | Relational constraints, migrations, and transactional writes |
 | Live updates | Authenticated WebSocket notifications plus REST snapshots | Notify clients of committed revisions; recover after reconnect |
 | Background work | Transactional MySQL outbox processed by a NestJS job module | Retry notifications and scheduled registration actions |
 
@@ -241,7 +241,7 @@ The browser service worker caches the app shell; IndexedDB owns mutable game dat
 
 With no native app, browser storage is the only offline copy of a score, so its limits need explicit handling. Request persistent storage with `navigator.storage.persist()`, and treat a refusal as a warning rather than a failure. Safari can delete a site's script-writable storage after seven days of browser use without interaction with that site; home-screen web apps are effectively exempt ([WebKit policy](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). Encourage installation, prompt players to open the game shortly before the round, and warn clearly while unsynchronized scores remain. On iOS, a home-screen app and Safari have separate storage and sessions, so a game loaded in one is not ready offline in the other. Show offline readiness for the context actually in use, and prompt players to score in one place.
 
-Use NestJS's [OpenAPI support](https://docs.nestjs.com/openapi/introduction) to generate the client contract, and TypeORM's [MySQL driver](https://typeorm.io/docs/drivers/mysql/) for database access. Review generated migrations and disable automatic schema synchronization in deployed environments.
+Use NestJS's [OpenAPI support](https://docs.nestjs.com/openapi/introduction) to generate the client contract, and [Drizzle](https://orm.drizzle.team/docs/get-started-mysql) for database access. Commit and review generated migrations, and change deployed databases only through them, never with `drizzle-kit push`.
 
 ```text
 apps/

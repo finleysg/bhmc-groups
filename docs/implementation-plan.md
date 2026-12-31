@@ -145,7 +145,7 @@ flowchart LR
 
 | Item | Finding |
 | --- | --- |
-| API packages | NestJS 12, TypeORM 1.1, and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata they rely on compiles correctly. |
+| API packages | NestJS 12 and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata NestJS relies on compiles correctly. Drizzle was chosen later and has not been checked with these versions; bhmc-admin runs it with NestJS 11 and TypeScript 5.9. |
 | Web packages | React 19, Vite 8, vite-plugin-pwa 2, Workbox 7.4, Dexie 4.4, and Vitest 5 install together. No app was built with them. |
 | API client generator | `openapi-typescript` 7.13 will not install alongside TypeScript 7. `@hey-api/openapi-ts` declares support, but has not been run. PR 1 settles this. |
 | MySQL | The DigitalOcean instance runs 8.4, confirmed by Stuart. MySQL 8.4.13 also runs in the cloud environment used for this work, so database tests can run there. |
