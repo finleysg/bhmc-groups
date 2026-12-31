@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: groups
+      MYSQL_DATABASE: groups
+    ports:
+      - "127.0.0.1:23306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Over TCP, because the image's first-run setup server listens only on its socket.
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--password=groups"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  mysql-data:

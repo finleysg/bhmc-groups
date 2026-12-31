@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+
+ignoredBuiltDependencies:
+  # Install analytics
+  - "@scarf/scarf"
+
+onlyBuiltDependencies:
+  - esbuild
