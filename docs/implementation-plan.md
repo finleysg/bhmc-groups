@@ -20,9 +20,17 @@ All four are engineering recommendations in the technical plan, not interview de
 | WebSocket notifications plus REST, with polling as fallback | Polling only: every 4 seconds while a leaderboard or scorecard is visible | Polling has to be built anyway and meets the five-second target. At the 288-viewer load target it is about 72 small requests a second. It also removes the shared fan-out needed for a second API instance. |
 | Rotating refresh tokens plus access tokens | One revocable session, held in a secure HttpOnly cookie | Token pairs mainly help multiple clients or services. There is one website, and sessions are already database records. |
 | Turborepo and five shared packages | pnpm workspaces with `apps/api`, `apps/web`, and `packages/scoring` | Domain types and fixtures can live in `scoring`, and the generated API client in `web`, its only user. |
-| API and website hosting left open | One App Platform app on one domain, `/v1` to the API and `/` to the website | Keeps the session cookie first-party, which Safari requires, and avoids cross-origin setup. |
+| Website and API as separate components | One container in which NestJS serves the website and the API | One CapRover app to deploy, one domain, no cross-origin setup, and the website and API can never be on different versions. |
 
-App Platform strips a matched path prefix by default, so the `/v1` route needs `preserve_path_prefix: true` ([app spec](https://docs.digitalocean.com/products/app-platform/reference/app-spec/)).
+## Hosting
+
+TTime runs on the existing CapRover server at `groups.bhmc.org`, with nothing shared with bhmc.org. That affects the build in five ways:
+
+- **Separate data.** TTime gets its own MySQL database and a login that can reach only that database.
+- **Separate sign-in.** Browsers treat `groups.bhmc.org` and `bhmc.org` as the same site, so sharing nothing has to be enforced. The session cookie uses the `__Host-` prefix, which stops other BHMC sites setting or receiving it, and the API rejects changes whose `Origin` is not its own.
+- **Shared server.** The container gets a memory limit, and images are built in CI rather than on the server. Load tests run elsewhere, never on the server that hosts the live BHMC sites.
+- **Backups are ours to run.** Backups are scheduled, copied off the server, and restored as a test before release.
+- **Staging** is a second CapRover app with its own database, for example at `groups-staging.bhmc.org`.
 
 ## Rules that are still missing
 
@@ -62,7 +70,7 @@ These are costly to add later, so the schema includes them even though the first
 | 1. Skeleton | Workspaces, NestJS health endpoint, React page, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. |
 | 2. Scoring core | Course and playing handicap, stroke allocation, net and gross low total, Stableford | Fixtures pass in Node and in a browser. They cover plus handicaps, handicaps over 18, and rounding at .5. |
 | 3. Sign-in and profile | Emailed codes, sessions, profile, contact-sharing settings, email adapter | Tests cover expired, reused, and over-attempted codes. A browser test signs in, edits the profile, and signs out. |
-| 4. Staging and offline trial | App Platform deployment, sending domain, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |
+| 4. Staging and offline trial | Container image, CapRover staging app, sending domain, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |
 
 ### Phase B: Groups and games
 
@@ -104,7 +112,7 @@ PRs 14 to 18 are largely independent and can be built in any order.
 | PR | Builds | Done when |
 | --- | --- | --- |
 | 21. Notifications and suggestions | Game emails with retry and batching, format suggestion form | Rapid pairing edits send one email. A provider outage delays email but never blocks a save. |
-| 22. Release readiness | Monitoring, install guidance, accessibility pass, load test, backup restore | The load target in the technical plan is met, a backup is restored, and a second pilot covers a shared-score format and a two-day event. |
+| 22. Release readiness | Monitoring, install guidance, accessibility pass, load test, backup restore | The load target in the technical plan is met, a backup is restored, production is live at `groups.bhmc.org`, and a second pilot covers a shared-score format and a two-day event. |
 
 Invitation emails ship with groups in PR 5, using the retrying outbox introduced there. PR 21 adds the game messages.
 
@@ -128,17 +136,18 @@ flowchart LR
 
 | Before | Need |
 | --- | --- |
-| PR 4 | A DigitalOcean account, a domain name, and an email provider account. An iPhone and an Android phone for the offline test. |
+| PR 4 | A CapRover app and deploy token for staging, DNS for its address, and an email provider account with DNS records for sending from `groups.bhmc.org`. An iPhone and an Android phone for the offline test. |
+| PR 4 | Where the other BHMC sites keep their MySQL database, its version, and how much memory the server has free. If there is no suitable MySQL 8.4, the default is a new MySQL app on CapRover. |
 | PR 12 | One or two past Lawler rounds with scores, handicaps, and who won what. Results worked out by your group are a far better check than examples written by whoever wrote the code. |
 | PRs 14 to 19 | The same for any other format your group has played, especially The Amateurs. |
 
-## Versions and costs checked on 2026-12-31
+## Versions and hosting checked on 2026-12-31
 
 | Item | Finding |
 | --- | --- |
 | API packages | NestJS 12, TypeORM 1.1, and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata they rely on compiles correctly. |
 | Web packages | React 19, Vite 8, vite-plugin-pwa 2, Workbox 7.4, Dexie 4.4, and Vitest 5 install together. No app was built with them. |
 | API client generator | `openapi-typescript` 7.13 will not install alongside TypeScript 7. `@hey-api/openapi-ts` declares support, but has not been run. PR 1 settles this. |
-| MySQL | Use 8.4. DigitalOcean lists 8.0 as past end of life since 30 October 2026 ([policy](https://docs.digitalocean.com/products/databases/version-support-policy/)). |
-| Hosting | $12 for a 1 GiB service plus $30.45 for 2 GiB MySQL still totals $42.45 a month. A 1 GiB database is $15.15 and should be enough until the pilot ([app](https://docs.digitalocean.com/products/app-platform/details/pricing/), [database](https://www.digitalocean.com/pricing/managed-databases)). |
+| MySQL | Use 8.4. DigitalOcean, for one, lists 8.0 as past end of life since 30 October 2026 ([policy](https://docs.digitalocean.com/products/databases/version-support-policy/)). MySQL 8.4.13 runs in the cloud environment used for this work, so database tests can run there. |
+| Hosting | CapRover can deploy a prebuilt image ([docs](https://caprover.com/docs/deployments)). The BHMC server itself has not been inspected. |
 | Handicap allowances | Not rechecked: the USGA pages could not be opened. PRs 2, 15, and 16 must confirm each percentage against Appendix C. |
