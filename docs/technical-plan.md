@@ -233,7 +233,7 @@ Use a TypeScript monorepo with pnpm workspaces and Turborepo. Keep application-s
 | Web | React, Vite, mobile-first responsive UI, installable as a home-screen web app | The complete workflow: phone scoring and desktop setup |
 | Offline storage | IndexedDB with Dexie; Workbox service worker | Transactional local scores, pending commands, and cached application assets |
 | API | NestJS modular monolith; REST and OpenAPI | One authorization and transaction boundary |
-| Persistence | TypeORM with mysql2; the existing DigitalOcean MySQL instance, with a database and login used only by BHMC Groups | Relational constraints, migrations, and transactional writes |
+| Persistence | Drizzle with mysql2, as in bhmc-admin; the existing DigitalOcean MySQL instance, with a database and login used only by BHMC Groups | Relational constraints, migrations, and transactional writes |
 | Live updates | Authenticated WebSocket notifications plus REST snapshots | Notify clients of committed revisions; recover after reconnect |
 | Background work | Transactional MySQL outbox processed by a NestJS job module | Retry notifications and scheduled registration actions |
 
@@ -241,7 +241,7 @@ The browser service worker caches the app shell; IndexedDB owns mutable game dat
 
 With no native app, browser storage is the only offline copy of a score, so its limits need explicit handling. Request persistent storage with `navigator.storage.persist()`, and treat a refusal as a warning rather than a failure. Safari can delete a site's script-writable storage after seven days of browser use without interaction with that site; home-screen web apps are effectively exempt ([WebKit policy](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)). Encourage installation, prompt players to open the game shortly before the round, and warn clearly while unsynchronized scores remain. On iOS, a home-screen app and Safari have separate storage and sessions, so a game loaded in one is not ready offline in the other. Show offline readiness for the context actually in use, and prompt players to score in one place.
 
-Use NestJS's [OpenAPI support](https://docs.nestjs.com/openapi/introduction) to generate the client contract, and TypeORM's [MySQL driver](https://typeorm.io/docs/drivers/mysql/) for database access. Review generated migrations and disable automatic schema synchronization in deployed environments.
+Use NestJS's [OpenAPI support](https://docs.nestjs.com/openapi/introduction) to generate the client contract, and [Drizzle](https://orm.drizzle.team/docs/get-started-mysql) for database access. Commit and review generated migrations, and change deployed databases only through them, never with `drizzle-kit push`.
 
 ```text
 apps/
@@ -322,6 +322,36 @@ Design the scoring screens and leaderboard for direct sunlight first:
 - Start from about 32 px for score numerals, 18 px for player names and other supporting text, and 56 px for score buttons. Adjust these after outdoor testing.
 - Never signal sync state, conflicts, handicap strokes, or under/over par by color alone; pair color with text, shape, or an icon.
 - Respect the phone's text-size settings, and show fewer items per screen rather than shrinking text.
+
+### Visual style
+
+Base the look on bhmc.org and admin.bhmc.org, with a separate palette whose primary color is teal. Both sites live in the [bhmc-admin](https://github.com/finleysg/bhmc-admin) repository and already share one design, differing mainly in primary color: navy for the public site and jade for admin.
+
+Carry over from those sites:
+
+- Tailwind CSS 4 with shadcn/ui components (New York style, slate base) and Lucide icons.
+- The same color token names, so components can be copied between projects unchanged.
+- Montserrat headings, Open Sans body text, and a 0.5rem corner radius. Bundle the font files so they work offline.
+- The page frame: a sticky header in the primary color, a sidebar on wide screens, and a slide-out menu on phones.
+- The Standard, Larger, and Largest text-size setting, and light and dark themes.
+- Scorecard marks: circles for under par and squares for over par.
+
+| Token | Light | Dark | Note |
+| --- | --- | --- | --- |
+| `primary`, `header`, `ring` | `184 78% 22%` | `182 60% 45%` | Dark-theme header uses the card color, as on bhmc.org |
+| `primary-foreground` | `184 40% 98%` | `184 47% 8%` | 7.2:1 on primary in light |
+| `background` | `184 30% 98%` | `184 40% 10%` | |
+| `card`, `popover` | `0 0% 100%` | `184 47% 8%` | |
+| `foreground` | `184 24% 28%` | `184 20% 88%` | |
+| `muted`, `accent` | `184 40% 96%` | `184 33% 14%` | |
+| `muted-foreground` | `184 16% 38%` | `184 20% 65%` | |
+| `border`, `input` | `184 32% 91%` | `184 33% 17%` | |
+| `secondary` | `215 19% 35%` | `215 20% 65%` | Slate, as in admin; the public site's green is too close to teal |
+| `accent-cta` | `23 93% 52%` | `23 93% 46%` | Same orange as both sites, but with dark text because white is only 2.9:1 |
+
+Tokens not listed, such as `destructive`, keep the values used on bhmc.org.
+
+Scoring screens and the leaderboard keep this style but follow the sunlight rules above where they are stricter. There, use `184 40% 10%` for text, `184 16% 28%` for supporting text, `184 16% 45%` for control borders, and the larger sizes already listed. The standard buttons on the other sites are 36 px tall, which is too small for score entry.
 
 Profile settings include name, verified email, phone, self-maintained current handicap index, and contact sharing. Personal history distinguishes individual rounds, shared-team rounds, pickups, and official versus corrected results. Do not fabricate personal stroke totals from team cards or calculate an official handicap index from stored rounds.
 

@@ -67,7 +67,7 @@ These are costly to add later, so the schema includes them even though the first
 
 | PR | Builds | Done when |
 | --- | --- | --- |
-| 1. Skeleton | Workspaces, NestJS health endpoint, React page, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. |
+| 1. Skeleton | Workspaces, NestJS health endpoint, React page with the BHMC-based teal theme and page frame, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. Stuart approves the look beside bhmc.org. |
 | 2. Scoring core | Course and playing handicap, stroke allocation, net and gross low total, Stableford | Fixtures pass in Node and in a browser. They cover plus handicaps, handicaps over 18, and rounding at .5. |
 | 3. Sign-in and profile | Emailed codes, sessions, profile, contact-sharing settings, email adapter | Tests cover expired, reused, and over-attempted codes. A browser test signs in, edits the profile, and signs out. |
 | 4. Staging and offline trial | Container image, CapRover staging app, sending domain, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |
@@ -145,7 +145,7 @@ flowchart LR
 
 | Item | Finding |
 | --- | --- |
-| API packages | NestJS 12, TypeORM 1.1, and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata they rely on compiles correctly. |
+| API packages | NestJS 12 and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata NestJS relies on compiles correctly. Drizzle was chosen later and has not been checked with these versions; bhmc-admin runs it with NestJS 11 and TypeScript 5.9. |
 | Web packages | React 19, Vite 8, vite-plugin-pwa 2, Workbox 7.4, Dexie 4.4, and Vitest 5 install together. No app was built with them. |
 | API client generator | `openapi-typescript` 7.13 will not install alongside TypeScript 7. `@hey-api/openapi-ts` declares support, but has not been run. PR 1 settles this. |
 | MySQL | The DigitalOcean instance runs 8.4, confirmed by Stuart. MySQL 8.4.13 also runs in the cloud environment used for this work, so database tests can run there. |
