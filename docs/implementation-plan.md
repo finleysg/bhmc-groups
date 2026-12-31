@@ -61,7 +61,7 @@ These are costly to add later, so the schema includes them even though the first
 
 ## Pull requests
 
-"Tests" means automated tests in CI. API tests run against real MySQL, in the same version as the DigitalOcean instance (assumed to be 8.4 until confirmed).
+"Tests" means automated tests in CI. API tests run against real MySQL 8.4, the version the DigitalOcean instance runs.
 
 ### Phase A: Foundation
 
@@ -137,7 +137,7 @@ flowchart LR
 | Before | Need |
 | --- | --- |
 | PR 4 | A CapRover app and deploy token for staging, DNS for its address, and an email provider account with DNS records for sending from `groups.bhmc.org`. An iPhone and an Android phone for the offline test. |
-| PR 4 | A TTime database and login for staging on the DigitalOcean MySQL instance, network access to it from the CapRover server, and the MySQL version it runs. |
+| PR 4 | A TTime database and login for staging on the DigitalOcean MySQL instance, and network access to it from the CapRover server. |
 | PR 12 | One or two past Lawler rounds with scores, handicaps, and who won what. Results worked out by your group are a far better check than examples written by whoever wrote the code. |
 | PRs 14 to 19 | The same for any other format your group has played, especially The Amateurs. |
 
@@ -148,6 +148,6 @@ flowchart LR
 | API packages | NestJS 12, TypeORM 1.1, and mysql2 3.27 install together with TypeScript 7.1, and the decorator metadata they rely on compiles correctly. |
 | Web packages | React 19, Vite 8, vite-plugin-pwa 2, Workbox 7.4, Dexie 4.4, and Vitest 5 install together. No app was built with them. |
 | API client generator | `openapi-typescript` 7.13 will not install alongside TypeScript 7. `@hey-api/openapi-ts` declares support, but has not been run. PR 1 settles this. |
-| MySQL | The existing instance's version is not confirmed. If it is 8.0, plan an upgrade to 8.4: DigitalOcean's managed database policy lists 8.0 as past end of life since 30 October 2026 ([policy](https://docs.digitalocean.com/products/databases/version-support-policy/)). MySQL 8.4.13 runs in the cloud environment used for this work, so database tests can run there. |
+| MySQL | The DigitalOcean instance runs 8.4, confirmed by Stuart. MySQL 8.4.13 also runs in the cloud environment used for this work, so database tests can run there. |
 | Hosting | CapRover can deploy a prebuilt image ([docs](https://caprover.com/docs/deployments)). The BHMC server itself has not been inspected. |
 | Handicap allowances | Not rechecked: the USGA pages could not be opened. PRs 2, 15, and 16 must confirm each percentage against Appendix C. |
