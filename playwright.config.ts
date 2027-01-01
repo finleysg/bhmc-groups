@@ -24,7 +24,8 @@ export default defineConfig({
 	],
 	webServer: {
 		command: "pnpm start",
-		env: { PORT },
+		// Without the key, so tests never use up the real course directory's daily limit.
+		env: { PORT, GOLF_COURSE_API_KEY: "" },
 		url: `http://localhost:${PORT}/api/health`,
 	},
 })

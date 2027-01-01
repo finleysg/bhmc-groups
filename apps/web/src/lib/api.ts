@@ -10,6 +10,8 @@ export type GroupSummary = components["schemas"]["GroupSummaryDto"]
 export type Member = components["schemas"]["MemberDto"]
 export type Course = components["schemas"]["CourseDto"]
 export type CourseSummary = components["schemas"]["CourseSummaryDto"]
+export type DirectoryCourse = components["schemas"]["DirectoryCourseDto"]
+export type DirectorySearch = components["schemas"]["DirectorySearchDto"]
 export type Hole = components["schemas"]["HoleDto"]
 export type ReceivedInvitation = components["schemas"]["ReceivedInvitationDto"]
 
