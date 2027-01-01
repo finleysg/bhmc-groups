@@ -33,3 +33,37 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test
       - run: pnpm test:e2e
+
+  # Skipped until docs/staging.md has been followed, which sets CAPROVER_URL.
+  deploy-staging:
+    if: github.event_name == 'push' && vars.CAPROVER_URL
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One at a time, so an older commit can't finish last.
+    concurrency: deploy-staging
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}
+      - name: Deploy to CapRover
+        env:
+          CAPROVER_APP_TOKEN: ${{ secrets.CAPROVER_STAGING_TOKEN }}
+        run: >-
+          npx --yes caprover@2.4.4 deploy
+          --caproverUrl "${{ vars.CAPROVER_URL }}"
+          --caproverApp groups-staging
+          --imageName "$IMAGE"

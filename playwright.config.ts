@@ -8,7 +8,11 @@ const storageState = "test-results/session.json"
 export default defineConfig({
 	testDir: "e2e",
 	forbidOnly: !!process.env.CI,
-	use: { baseURL: `http://localhost:${PORT}` },
+	use: {
+		baseURL: `http://localhost:${PORT}`,
+		// It answers requests before page.route() sees them. The offline tests allow it.
+		serviceWorkers: "block",
+	},
 	projects: [
 		{ name: "setup", testMatch: "session.setup.ts" },
 		{ name: "phone", use: { ...devices["Pixel 7"], storageState }, dependencies: ["setup"] },
