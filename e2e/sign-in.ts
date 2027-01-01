@@ -17,7 +17,7 @@ export async function emailedCode(email: string): Promise<string> {
 
 /** Signs in from the sign-in page, up to where a new player is asked for their name. */
 export async function signIn(page: Page, email: string) {
-	await page.getByLabel("Email").fill(email)
+	await page.getByLabel("Email", { exact: true }).fill(email)
 	await page.getByRole("button", { name: "Email me a code" }).click()
 	const code = page.getByLabel("Code")
 	await expect(code).toBeFocused()

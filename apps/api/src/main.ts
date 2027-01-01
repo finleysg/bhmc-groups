@@ -8,8 +8,9 @@ import { AppModule } from "./app.module.js"
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule)
 app.setGlobalPrefix("api")
-// The proxy in front of this server says who is calling, which the sign-in limits need.
-app.set("trust proxy", 1)
+// How many proxies are in front of this server. The sign-in limits need the caller's address, and a
+// caller could make one up if this were higher than the real number.
+app.set("trust proxy", Number(process.env.PROXY_HOPS ?? 0))
 const website = path.resolve(import.meta.dirname, "../../web/dist")
 app.useStaticAssets(website)
 // The website has its own routes, so any other address without a file extension loads it.

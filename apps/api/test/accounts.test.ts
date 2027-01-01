@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import type { INestApplication } from "@nestjs/common"
 import { eq } from "drizzle-orm"
 import request from "supertest"
@@ -40,8 +42,16 @@ function call(method: "get" | "post" | "put" | "delete", path: string, cookie = 
 }
 
 const requestCode = (email: string) => call("post", "/auth/code").send({ email })
-const submitCode = (email: string, code: string) =>
-	call("post", "/auth/session").send({ email, code })
+const submitCode = (challengeId: string, code: string) =>
+	call("post", "/auth/session").send({ challengeId, code })
+
+/** Asks for a code, and returns what is needed to use it. */
+async function getCode(email: string): Promise<[challengeId: string, code: string]> {
+	return [challengeIdFrom(await requestCode(email).expect(200)), lastCode()]
+}
+
+const challengeIdFrom = (response: request.Response) =>
+	(response.body as { challengeId: string }).challengeId
 
 function lastCode(): string {
 	const code = sendMail.mock.lastCall?.[0].text.match(/\d{6}/)?.[0]
@@ -66,6 +76,9 @@ async function age(milliseconds: number) {
 	}
 }
 
+/** Makes every code sent so far look as if another network asked for it. */
+const moveToOtherNetwork = () => db.update(authChallenges).set({ ip: "203.0.113.1" })
+
 const MINUTE = 60_000
 
 function cookieFrom(response: request.Response): string {
@@ -73,15 +86,14 @@ function cookieFrom(response: request.Response): string {
 }
 
 async function signIn(email: string): Promise<string> {
-	await requestCode(email).expect(204)
-	return cookieFrom(await submitCode(email, lastCode()).expect(200))
+	return cookieFrom(await submitCode(...(await getCode(email))).expect(200))
 }
 
 describe("signing in", () => {
 	test("creates an account the first time and finds it the next time", async () => {
-		await requestCode(" Pat@Example.com ").expect(204)
+		const challenge = await getCode(" Pat@Example.com ")
 		expect(sendMail.mock.lastCall![0].to).toBe("pat@example.com")
-		const first = await submitCode("pat@example.com", lastCode()).expect(200)
+		const first = await submitCode(...challenge).expect(200)
 		expect(first.body).toEqual({
 			id: expect.any(String) as string,
 			email: "pat@example.com",
@@ -93,14 +105,21 @@ describe("signing in", () => {
 		})
 
 		await age(MINUTE)
-		await requestCode("PAT@example.com").expect(204)
-		const second = await submitCode("PAT@example.com", lastCode()).expect(200)
+		const second = await submitCode(...(await getCode("PAT@example.com"))).expect(200)
 		expect(second.body).toEqual(first.body)
 	})
 
+	test("creates one account when two devices sign in at the same time", async () => {
+		const phone = await getCode("pat@example.com")
+		await age(MINUTE)
+		const laptop = await getCode("pat@example.com")
+		const responses = await Promise.all([submitCode(...phone), submitCode(...laptop)])
+		expect(responses.map(({ status }) => status)).toEqual([200, 200])
+		expect(responses[0].body).toEqual(responses[1].body)
+	})
+
 	test("puts the session in a cookie that scripts and other sites can't use", async () => {
-		await requestCode("pat@example.com")
-		const response = await submitCode("pat@example.com", lastCode())
+		const response = await submitCode(...(await getCode("pat@example.com")))
 		const cookie = response.get("Set-Cookie")![0]
 		expect(cookie).toMatch(/^__Host-session=/)
 		for (const attribute of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) {
@@ -110,9 +129,8 @@ describe("signing in", () => {
 	})
 
 	test("stores neither the code nor the session token", async () => {
-		await requestCode("pat@example.com")
-		const code = lastCode()
-		const token = cookieFrom(await submitCode("pat@example.com", code)).split("=")[1]
+		const [id, code] = await getCode("pat@example.com")
+		const token = cookieFrom(await submitCode(id, code)).split("=")[1]
 		const stored = JSON.stringify([
 			(await db.select().from(authChallenges)).map((row) => row.codeDigest),
 			await db.select().from(sessions),
@@ -122,70 +140,106 @@ describe("signing in", () => {
 	})
 
 	test("refuses an expired code", async () => {
-		await requestCode("pat@example.com")
+		const challenge = await getCode("pat@example.com")
 		await age(10 * MINUTE)
-		const response = await submitCode("pat@example.com", lastCode()).expect(400)
+		const response = await submitCode(...challenge).expect(400)
 		expect(errorMessage(response)).toContain("expired")
 	})
 
 	test("refuses a code that was already used", async () => {
-		await signIn("pat@example.com")
-		await submitCode("pat@example.com", lastCode()).expect(400)
+		const challenge = await getCode("pat@example.com")
+		await submitCode(...challenge).expect(200)
+		await submitCode(...challenge).expect(400)
 	})
 
 	test("lets only one of several simultaneous uses of a code through", async () => {
-		await requestCode("pat@example.com")
-		const code = lastCode()
-		const responses = await Promise.all(
-			Array.from({ length: 4 }, () => submitCode("pat@example.com", code)),
-		)
+		const challenge = await getCode("pat@example.com")
+		const responses = await Promise.all(Array.from({ length: 4 }, () => submitCode(...challenge)))
 		expect(responses.map(({ status }) => status).sort()).toEqual([200, 400, 400, 400])
 	})
 
 	test("refuses the right code after five wrong ones, even sent together", async () => {
-		await requestCode("pat@example.com")
-		const code = lastCode()
-		await Promise.all(
-			Array.from({ length: 5 }, () => submitCode("pat@example.com", wrong(code)).expect(400)),
-		)
-		const response = await submitCode("pat@example.com", code).expect(400)
+		const [id, code] = await getCode("pat@example.com")
+		await Promise.all(Array.from({ length: 5 }, () => submitCode(id, wrong(code)).expect(400)))
+		const response = await submitCode(id, code).expect(400)
 		expect(errorMessage(response)).toContain("Too many")
 	})
 
 	test("accepts the right code after four wrong ones", async () => {
-		await requestCode("pat@example.com")
-		const code = lastCode()
-		for (let i = 0; i < 4; i++) await submitCode("pat@example.com", wrong(code)).expect(400)
-		await submitCode("pat@example.com", code).expect(200)
+		const [id, code] = await getCode("pat@example.com")
+		for (let i = 0; i < 4; i++) await submitCode(id, wrong(code)).expect(400)
+		await submitCode(id, code).expect(200)
 	})
 
-	test("accepts only the newest code, and only for its own address", async () => {
-		await requestCode("pat@example.com")
-		const older = lastCode()
-		await age(MINUTE)
-		await requestCode("pat@example.com").expect(204)
-		const newer = lastCode()
-		await submitCode("sam@example.com", newer).expect(400)
-		if (older !== newer) await submitCode("pat@example.com", older).expect(400)
-		await submitCode("pat@example.com", newer).expect(200)
+	test("needs the challenge that the code was sent for", async () => {
+		const [id, code] = await getCode("pat@example.com")
+		const [otherId, otherCode] = await getCode("sam@example.com")
+		if (code !== otherCode) await submitCode(otherId, code).expect(400)
+		await submitCode(randomUUID(), code).expect(400)
+		await submitCode("pat@example.com", code).expect(400)
+		await submitCode(id, code).expect(200)
 	})
 
 	test("limits how often codes are sent to one address", async () => {
-		await requestCode("pat@example.com").expect(204)
+		await requestCode("pat@example.com").expect(200)
 		await requestCode("pat@example.com").expect(429)
 		for (let i = 0; i < 4; i++) {
 			await age(MINUTE)
-			await requestCode("pat@example.com").expect(204)
+			await requestCode("pat@example.com").expect(200)
 		}
 		await age(MINUTE)
 		await requestCode("pat@example.com").expect(429)
-		await requestCode("sam@example.com").expect(204)
+		await requestCode("sam@example.com").expect(200)
 		await age(60 * MINUTE)
-		await requestCode("pat@example.com").expect(204)
+		await requestCode("pat@example.com").expect(200)
+	})
+
+	test("isn't blocked by a stranger on another network using the same address", async () => {
+		const challenge = await getCode("pat@example.com")
+		await age(MINUTE)
+		for (let i = 0; i < 4; i++) {
+			const [id, code] = await getCode("pat@example.com")
+			for (let j = 0; j < 5; j++) await submitCode(id, wrong(code)).expect(400)
+			await age(MINUTE)
+		}
+		await requestCode("pat@example.com").expect(429)
+		await moveToOtherNetwork()
+
+		// The code sent before all that still works, and so does asking for another.
+		await submitCode(...challenge).expect(200)
+		await submitCode(...(await getCode("pat@example.com"))).expect(200)
+	})
+
+	test("stops sending codes after too many wrong ones in a day", async () => {
+		const guessWrong = async (email: string) => {
+			const [id, code] = await getCode(email)
+			for (let i = 0; i < 5; i++) await submitCode(id, wrong(code)).expect(400)
+		}
+		for (let i = 0; i < 4; i++) {
+			await guessWrong("pat@example.com")
+			await age(60 * MINUTE)
+		}
+		const response = await requestCode("pat@example.com").expect(429)
+		expect(errorMessage(response)).toContain("tomorrow")
+
+		// The same network can still use other addresses, up to its own limit.
+		for (let i = 0; i < 16; i++) await guessWrong(`player${i}@example.com`)
+		await requestCode("sam@example.com").expect(429)
+		await age(24 * 60 * MINUTE)
+		await requestCode("pat@example.com").expect(200)
+	})
+
+	test("doesn't count wrong codes that led to the right one", async () => {
+		for (let i = 0; i < 6; i++) {
+			const [id, code] = await getCode("pat@example.com")
+			for (let j = 0; j < 4; j++) await submitCode(id, wrong(code)).expect(400)
+			await submitCode(id, code).expect(200)
+			await age(60 * MINUTE)
+		}
 	})
 
 	test("limits how many codes one network can ask for", async () => {
-		await requestCode("pat@example.com").expect(204)
+		await requestCode("pat@example.com").expect(200)
 		const [row] = await db.select().from(authChallenges)
 		await db.insert(authChallenges).values(
 			Array.from({ length: 59 }, (_, i) => ({
@@ -200,7 +254,7 @@ describe("signing in", () => {
 	test("lets a player try again at once when the email can't be sent", async () => {
 		sendMail.mockRejectedValueOnce(new Error("The mail server is down"))
 		await requestCode("pat@example.com").expect(503)
-		await requestCode("pat@example.com").expect(204)
+		await requestCode("pat@example.com").expect(200)
 	})
 
 	test("refuses addresses that aren't valid or that MySQL would confuse with another", async () => {
@@ -306,41 +360,43 @@ describe("the profile", () => {
 })
 
 describe("changing the email address", () => {
-	const askToChange = (cookie: string, email: string) =>
-		call("post", "/profile/email/code", cookie).send({ email })
-	const confirm = (cookie: string, email: string, code: string) =>
-		call("put", "/profile/email", cookie).send({ email, code })
+	async function askToChange(cookie: string, email: string): Promise<[string, string]> {
+		const response = await call("post", "/profile/email/code", cookie).send({ email }).expect(200)
+		return [challengeIdFrom(response), lastCode()]
+	}
+	const confirm = (cookie: string, challengeId: string, code: string) =>
+		call("put", "/profile/email", cookie).send({ challengeId, code })
 
 	test("keeps the account and signs in with the new address", async () => {
 		const cookie = await signIn("pat@example.com")
 		const before = await call("get", "/profile", cookie)
-		await askToChange(cookie, "new@example.com").expect(204)
+		const challenge = await askToChange(cookie, "new@example.com")
 		expect(sendMail.mock.lastCall![0].to).toBe("new@example.com")
-		const after = await confirm(cookie, "new@example.com", lastCode()).expect(200)
+		const after = await confirm(cookie, ...challenge).expect(200)
 		expect(after.body).toEqual({ ...(before.body as object), email: "new@example.com" })
 
 		await age(MINUTE)
-		await requestCode("new@example.com")
-		const response = await submitCode("new@example.com", lastCode()).expect(200)
+		const response = await submitCode(...(await getCode("new@example.com"))).expect(200)
 		expect(response.body).toEqual(after.body)
 	})
 
 	test("needs a code sent to the new address for this player", async () => {
 		const pat = await signIn("pat@example.com")
 		const sam = await signIn("sam@example.com")
-		await askToChange(pat, "new@example.com")
-		const code = lastCode()
-		await confirm(sam, "new@example.com", code).expect(400)
-		await submitCode("new@example.com", code).expect(400)
-		await confirm(pat, "new@example.com", wrong(code)).expect(400)
-		await confirm(pat, "new@example.com", code).expect(200)
+		const [id, code] = await askToChange(pat, "new@example.com")
+		await confirm(sam, id, code).expect(400)
+		await submitCode(id, code).expect(400)
+		await confirm(pat, id, wrong(code)).expect(400)
+		await confirm(pat, id, code).expect(200)
 	})
 
 	test("refuses an address that another account uses", async () => {
 		await signIn("sam@example.com")
 		const cookie = await signIn("pat@example.com")
 		await age(MINUTE)
-		await askToChange(cookie, "sam@example.com").expect(204)
-		await confirm(cookie, "sam@example.com", lastCode()).expect(409)
+		const challenge = await askToChange(cookie, "sam@example.com")
+		await confirm(cookie, ...challenge).expect(409)
+		const unchanged = await call("get", "/profile", cookie)
+		expect(unchanged.body).toMatchObject({ email: "pat@example.com" })
 	})
 })

@@ -85,6 +85,25 @@ test("a player changes their email address", async ({ page }) => {
 	await expect(page.getByText(`You sign in with ${email}.`)).toBeVisible()
 })
 
+test("a pending email change isn't shown to the next player on the same tab", async ({ page }) => {
+	await page.goto("/profile")
+	await signIn(page, newEmail())
+	await page.getByLabel("Name", { exact: true }).fill("Pat Smith")
+	await page.getByRole("button", { name: "Save" }).click()
+	const pending = newEmail()
+	await page.getByLabel("New email").fill(pending)
+	await page.getByRole("button", { name: "Email me a code" }).click()
+	await expect(page.getByText(pending)).toBeVisible()
+	await openNavigation(page)
+	await page.getByRole("button", { name: "Sign out" }).click()
+
+	await signIn(page, newEmail())
+	await page.getByLabel("Name", { exact: true }).fill("Sam Jones")
+	await page.getByRole("button", { name: "Save" }).click()
+	await expect(page.getByLabel("New email")).toBeVisible()
+	await expect(page.getByText(pending)).toHaveCount(0)
+})
+
 test("the page says so when the server can't be reached", async ({ page }) => {
 	await page.route("**/api/profile", (route) => route.abort())
 	await page.goto("/")

@@ -17,13 +17,15 @@ export function SignInPage({ onSignIn }: { onSignIn: (profile: Profile) => void 
 				<EmailCodeForm
 					emailLabel="Email"
 					submitLabel="Sign in"
-					storageKey="sign-in-email"
+					storageKey="sign-in-code"
 					sendCode={async (email) => {
-						const { error, response } = await api.POST("/api/auth/code", { body: { email } })
-						return response.ok ? undefined : errorMessage(error)
+						const { data, error } = await api.POST("/api/auth/code", { body: { email } })
+						return data ?? { failure: errorMessage(error) }
 					}}
-					submitCode={async (email, code) => {
-						const { data, error } = await api.POST("/api/auth/session", { body: { email, code } })
+					submitCode={async (challengeId, code) => {
+						const { data, error } = await api.POST("/api/auth/session", {
+							body: { challengeId, code },
+						})
 						if (!data) return errorMessage(error)
 						onSignIn(data)
 					}}

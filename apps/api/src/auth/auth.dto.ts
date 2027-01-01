@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { Transform } from "class-transformer"
-import { IsEmail, Matches } from "class-validator"
+import { IsEmail, IsUUID, Matches } from "class-validator"
 
 export class EmailDto {
 	@ApiProperty()
@@ -13,7 +13,13 @@ export class EmailDto {
 	email!: string
 }
 
-export class EmailCodeDto extends EmailDto {
+export class ChallengeDto {
+	@ApiProperty({ description: "Needed with the emailed code to use it" })
+	@IsUUID()
+	challengeId!: string
+}
+
+export class CodeDto extends ChallengeDto {
 	@ApiProperty()
 	@Matches(/^\d{6}$/, { message: "Enter the six digits from the email." })
 	code!: string

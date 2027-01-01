@@ -2,15 +2,14 @@ import { Body, ConflictException, Controller, Get, HttpCode, Ip, Post, Put } fro
 import {
 	ApiBadRequestResponse,
 	ApiConflictResponse,
-	ApiNoContentResponse,
 	ApiOkResponse,
 	ApiServiceUnavailableResponse,
 	ApiTooManyRequestsResponse,
 	ApiUnauthorizedResponse,
 } from "@nestjs/swagger"
-import { and, eq, ne } from "drizzle-orm"
+import { DrizzleQueryError, eq } from "drizzle-orm"
 
-import { EmailCodeDto, EmailDto } from "../auth/auth.dto.js"
+import { ChallengeDto, CodeDto, EmailDto } from "../auth/auth.dto.js"
 import { CodesService } from "../auth/codes.service.js"
 import { CurrentSession } from "../auth/guards.js"
 import type { Session } from "../auth/sessions.service.js"
@@ -47,8 +46,8 @@ export class ProfileController {
 
 	/** Sends a code to a new address, to prove the player can read it. */
 	@Post("email/code")
-	@HttpCode(204)
-	@ApiNoContentResponse()
+	@HttpCode(200)
+	@ApiOkResponse({ type: ChallengeDto })
 	@ApiBadRequestResponse({ type: ErrorDto })
 	@ApiTooManyRequestsResponse({ type: ErrorDto })
 	@ApiServiceUnavailableResponse({ type: ErrorDto })
@@ -56,8 +55,8 @@ export class ProfileController {
 		@CurrentSession() { userId }: Session,
 		@Body() { email }: EmailDto,
 		@Ip() ip: string,
-	): Promise<void> {
-		await this.codes.send(email, ip, userId)
+	): Promise<ChallengeDto> {
+		return { challengeId: await this.codes.send(email, ip, userId) }
 	}
 
 	@Put("email")
@@ -66,17 +65,22 @@ export class ProfileController {
 	@ApiConflictResponse({ type: ErrorDto })
 	async changeEmail(
 		@CurrentSession() session: Session,
-		@Body() { email, code }: EmailCodeDto,
+		@Body() { challengeId, code }: CodeDto,
 	): Promise<ProfileDto> {
-		await this.codes.redeem(email, code, session.userId, async (tx) => {
-			const [taken] = await tx
-				.select({ id: users.id })
-				.from(users)
-				.where(and(eq(users.email, email), ne(users.id, session.userId)))
-			// Only said to someone who has just proved the address is theirs.
-			if (taken) throw new ConflictException("Another account already uses that address.")
-			await tx.update(users).set({ email }).where(eq(users.id, session.userId))
+		await this.codes.redeem(challengeId, code, session.userId, async (tx, email) => {
+			try {
+				await tx.update(users).set({ email }).where(eq(users.id, session.userId))
+			} catch (error) {
+				if (!isDuplicate(error)) throw error
+				// Only said to someone who has just proved the address is theirs.
+				throw new ConflictException("Another account already uses that address.")
+			}
 		})
 		return this.read(session)
 	}
+}
+
+function isDuplicate(error: unknown): boolean {
+	const cause = error instanceof DrizzleQueryError ? error.cause : undefined
+	return cause !== undefined && "code" in cause && cause.code === "ER_DUP_ENTRY"
 }

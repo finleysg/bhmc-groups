@@ -9,11 +9,17 @@ import { OFFLINE_MESSAGE } from "@/lib/api"
 interface Props {
 	emailLabel: string
 	submitLabel: string
-	/** Remembers the address for this tab, because phones often reload a page left for the mail app. */
+	/** Remembers the request for this tab, because phones often reload a page left for the mail app. */
 	storageKey: string
-	/** Both return an error message, or undefined when they work. */
-	sendCode: (email: string) => Promise<string | undefined>
-	submitCode: (email: string, code: string) => Promise<string | undefined>
+	/** Returns the challenge ID, or an error message. */
+	sendCode: (email: string) => Promise<{ challengeId: string } | { failure: string }>
+	/** Returns an error message, or undefined when it works. */
+	submitCode: (challengeId: string, code: string) => Promise<string | undefined>
+}
+
+interface Sent {
+	email: string
+	challengeId: string
 }
 
 /** Asks for an email address, then for the code sent to it. */
@@ -25,44 +31,57 @@ export function EmailCodeForm({
 	submitCode,
 }: Props) {
 	const [email, setEmail] = useState("")
-	const [sentTo, setSentTo] = useState(() => readStored(storageKey))
+	const [sent, setSent] = useState(() => readStored(storageKey))
 	const [code, setCode] = useState("")
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string>()
 	const [notice, setNotice] = useState<string>()
 
-	function rememberSentTo(address: string | null) {
-		setSentTo(address)
+	function remember(next: Sent | null) {
+		setSent(next)
 		setCode("")
 		try {
-			if (address) sessionStorage.setItem(storageKey, address)
+			if (next) sessionStorage.setItem(storageKey, JSON.stringify(next))
 			else sessionStorage.removeItem(storageKey)
 		} catch {
-			// Only a reload loses the address.
+			// Only a reload loses the request.
 		}
 	}
 
-	async function run(request: () => Promise<string | undefined>, done: () => void) {
+	/** Runs a request that returns an error message or undefined, and returns whether it worked. */
+	async function run(request: () => Promise<string | undefined>): Promise<boolean> {
 		setBusy(true)
 		setError(undefined)
 		setNotice(undefined)
 		const failure = await request().catch(() => OFFLINE_MESSAGE)
 		setBusy(false)
-		if (failure) setError(failure)
-		else done()
+		setError(failure)
+		return !failure
 	}
 
-	if (!sentTo) {
+	function send(address: string): Promise<boolean> {
+		return run(async () => {
+			const result = await sendCode(address)
+			if ("failure" in result) return result.failure
+			remember({ email: address, challengeId: result.challengeId })
+		})
+	}
+
+	async function resend(address: string) {
+		if (await send(address)) setNotice("We sent a new code. Use that one from now on.")
+	}
+
+	async function submit({ challengeId }: Sent) {
+		if (await run(() => submitCode(challengeId, code.replace(/\D/g, "")))) remember(null)
+	}
+
+	if (!sent) {
 		return (
 			<form
 				className="flex flex-col gap-4"
 				onSubmit={(event) => {
 					event.preventDefault()
-					const address = email.trim()
-					void run(
-						() => sendCode(address),
-						() => rememberSentTo(address),
-					)
+					void send(email.trim())
 				}}
 			>
 				<Label htmlFor="email">{emailLabel}</Label>
@@ -87,15 +106,12 @@ export function EmailCodeForm({
 			className="flex flex-col gap-4"
 			onSubmit={(event) => {
 				event.preventDefault()
-				void run(
-					() => submitCode(sentTo, code.replace(/\D/g, "")),
-					() => rememberSentTo(null),
-				)
+				void submit(sent)
 			}}
 		>
 			<p className="text-sm">
-				We sent a six-digit code to <strong className="break-all">{sentTo}</strong>. It works for 10
-				minutes.
+				We sent a six-digit code to <strong className="break-all">{sent.email}</strong>. It works
+				for 10 minutes.
 			</p>
 			<Label htmlFor="code">Code</Label>
 			<Input
@@ -120,12 +136,7 @@ export function EmailCodeForm({
 					variant="link"
 					className="px-0"
 					disabled={busy}
-					onClick={() =>
-						void run(
-							() => sendCode(sentTo),
-							() => setNotice("We sent a new code. The old one no longer works."),
-						)
-					}
+					onClick={() => void resend(sent.email)}
 				>
 					Send a new code
 				</Button>
@@ -137,7 +148,7 @@ export function EmailCodeForm({
 					onClick={() => {
 						setError(undefined)
 						setNotice(undefined)
-						rememberSentTo(null)
+						remember(null)
 					}}
 				>
 					Use a different email
@@ -147,9 +158,9 @@ export function EmailCodeForm({
 	)
 }
 
-function readStored(key: string): string | null {
+function readStored(key: string): Sent | null {
 	try {
-		return sessionStorage.getItem(key)
+		return JSON.parse(sessionStorage.getItem(key) ?? "null") as Sent | null
 	} catch {
 		return null
 	}

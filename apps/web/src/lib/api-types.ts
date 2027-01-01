@@ -111,11 +111,16 @@ export interface components {
         EmailDto: {
             email: string;
         };
+        ChallengeDto: {
+            /** @description Needed with the emailed code to use it */
+            challengeId: string;
+        };
         ErrorDto: {
             message: string;
         };
-        EmailCodeDto: {
-            email: string;
+        CodeDto: {
+            /** @description Needed with the emailed code to use it */
+            challengeId: string;
             code: string;
         };
         ProfileDto: {
@@ -188,11 +193,13 @@ export interface operations {
             };
         };
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ChallengeDto"];
+                };
             };
             400: {
                 headers: {
@@ -229,7 +236,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailCodeDto"];
+                "application/json": components["schemas"]["CodeDto"];
             };
         };
         responses: {
@@ -347,11 +354,13 @@ export interface operations {
             };
         };
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ChallengeDto"];
+                };
             };
             400: {
                 headers: {
@@ -396,7 +405,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailCodeDto"];
+                "application/json": components["schemas"]["CodeDto"];
             };
         };
         responses: {

@@ -163,15 +163,18 @@ function EmailCard({ profile, onChange }: Props) {
 				<EmailCodeForm
 					emailLabel="New email"
 					submitLabel="Change email"
-					storageKey="new-email"
+					// Per player, so the next one to sign in on this tab doesn't see it.
+					storageKey={`new-email-${profile.id}`}
 					sendCode={async (email) => {
-						const { error, response } = await api.POST("/api/profile/email/code", {
+						const { data, error } = await api.POST("/api/profile/email/code", {
 							body: { email },
 						})
-						return response.ok ? undefined : errorMessage(error)
+						return data ?? { failure: errorMessage(error) }
 					}}
-					submitCode={async (email, code) => {
-						const { data, error } = await api.PUT("/api/profile/email", { body: { email, code } })
+					submitCode={async (challengeId, code) => {
+						const { data, error } = await api.PUT("/api/profile/email", {
+							body: { challengeId, code },
+						})
 						if (!data) return errorMessage(error)
 						onChange(data)
 					}}

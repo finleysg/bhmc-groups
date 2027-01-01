@@ -40,8 +40,15 @@
 					}
 				},
 				"responses": {
-					"204": {
-						"description": ""
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ChallengeDto"
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "",
@@ -88,7 +95,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/EmailCodeDto"
+								"$ref": "#/components/schemas/CodeDto"
 							}
 						}
 					}
@@ -227,8 +234,15 @@
 					}
 				},
 				"responses": {
-					"204": {
-						"description": ""
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ChallengeDto"
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "",
@@ -285,7 +299,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/EmailCodeDto"
+								"$ref": "#/components/schemas/CodeDto"
 							}
 						}
 					}
@@ -373,6 +387,18 @@
 					"email"
 				]
 			},
+			"ChallengeDto": {
+				"type": "object",
+				"properties": {
+					"challengeId": {
+						"type": "string",
+						"description": "Needed with the emailed code to use it"
+					}
+				},
+				"required": [
+					"challengeId"
+				]
+			},
 			"ErrorDto": {
 				"type": "object",
 				"properties": {
@@ -384,18 +410,19 @@
 					"message"
 				]
 			},
-			"EmailCodeDto": {
+			"CodeDto": {
 				"type": "object",
 				"properties": {
-					"email": {
-						"type": "string"
+					"challengeId": {
+						"type": "string",
+						"description": "Needed with the emailed code to use it"
 					},
 					"code": {
 						"type": "string"
 					}
 				},
 				"required": [
-					"email",
+					"challengeId",
 					"code"
 				]
 			},
