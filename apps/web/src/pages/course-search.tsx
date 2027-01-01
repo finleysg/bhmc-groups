@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react"
 import { Link } from "react-router"
 
 import { Field } from "@/components/field"
+import { GroupsLoader } from "@/components/loader"
 import { Button } from "@/components/ui/button"
 import { api, type DirectorySearch, errorMessage } from "@/lib/api"
 import { useRequest } from "@/lib/use-request"
@@ -10,7 +11,17 @@ import { useRequest } from "@/lib/use-request"
 // outside directory allows only a few a day.
 let lastSearch: { query: string; result: DirectorySearch } | undefined
 
+/** Asks for a group before searching, because a search can use one of the directory's requests. */
 export function CourseSearchPage() {
+	return (
+		<div className="flex max-w-md flex-col gap-4">
+			<h1 className="text-2xl font-bold text-primary">Add a course</h1>
+			<GroupsLoader>{() => <CourseSearch />}</GroupsLoader>
+		</div>
+	)
+}
+
+function CourseSearch() {
 	const [query, setQuery] = useState(lastSearch?.query ?? "")
 	const [search, setSearch] = useState(lastSearch)
 	const { busy, error, run } = useRequest()
@@ -32,8 +43,7 @@ export function CourseSearchPage() {
 	}
 
 	return (
-		<div className="flex max-w-md flex-col gap-4">
-			<h1 className="text-2xl font-bold text-primary">Add a course</h1>
+		<>
 			<form className="flex flex-col gap-4" noValidate onSubmit={submit}>
 				<Field
 					id="course-query"
@@ -91,6 +101,6 @@ export function CourseSearchPage() {
 					Enter it yourself
 				</Link>
 			</p>
-		</div>
+		</>
 	)
 }

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Field } from "@/components/field"
 import { FormError } from "@/components/form-message"
-import { CourseLoader, Loader } from "@/components/loader"
+import { CourseLoader, GroupsLoader, Loader } from "@/components/loader"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -139,11 +139,11 @@ function copyHoles(tees: TeeDraft[], set: RatingSetDraft): TeeDraft[] {
 	}))
 }
 
-const loadGroups = () => api.GET("/api/groups")
-
 /** For a course that isn't in the directory. */
 export function ManualCoursePage() {
-	return <NewCourse title="Add a course" />
+	return (
+		<GroupsLoader>{(groups) => <CourseForm title="Add a course" groups={groups} />}</GroupsLoader>
+	)
 }
 
 /** Starts from a course in the directory. */
@@ -158,46 +158,29 @@ export function ImportCoursePage() {
 			}),
 		[directoryId, updatedAt],
 	)
+	// Groups first, because loading the course can use one of the directory's few daily requests.
 	return (
-		<Loader load={load}>
-			{(course) => <NewCourse title={`Add ${course.name}`} imported={course} />}
-		</Loader>
+		<GroupsLoader>
+			{(groups) => (
+				<Loader load={load}>
+					{(course) => (
+						<CourseForm title={`Add ${course.name}`} imported={course} groups={groups} />
+					)}
+				</Loader>
+			)}
+		</GroupsLoader>
 	)
 }
 
 export function CopyCoursePage() {
 	return (
 		<CourseLoader>
-			{(course) => <NewCourse title={`Copy ${course.name}`} original={course} />}
+			{(course) => (
+				<GroupsLoader>
+					{(groups) => <CourseForm title={`Copy ${course.name}`} course={course} groups={groups} />}
+				</GroupsLoader>
+			)}
 		</CourseLoader>
-	)
-}
-
-function NewCourse({
-	title,
-	original,
-	imported,
-}: {
-	title: string
-	original?: Course
-	imported?: DirectoryCourse
-}) {
-	return (
-		<Loader load={loadGroups}>
-			{(groups) =>
-				groups.length > 0 ? (
-					<CourseForm title={title} course={original} imported={imported} groups={groups} />
-				) : (
-					<p>
-						A course belongs to a group, so first{" "}
-						<Link to="/" className="font-medium text-primary underline">
-							join or create one
-						</Link>
-						.
-					</p>
-				)
-			}
-		</Loader>
 	)
 }
 

@@ -34,7 +34,6 @@ test("a player adds a course, and another group copies it but can't change it", 
 	await newPlayer(page, "Pat Smith")
 	await openCourses(page)
 	await page.getByRole("link", { name: "Add a course" }).click()
-	await page.getByRole("link", { name: "Enter it yourself" }).click()
 	await page.getByRole("link", { name: "join or create one" }).click()
 	await createGroup(page, crew)
 
@@ -298,4 +297,23 @@ test("a copy needs a new name only in the group that has the original", async ({
 	await page.getByLabel("Group", { exact: true }).selectOption(other)
 	await expect(hint).toBeHidden()
 	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
+})
+
+test("a player without a group is told before the directory is used", async ({ page }) => {
+	let requests = 0
+	await page.route("**/api/course-directory**", (route) => {
+		requests++
+		return route.abort()
+	})
+	await page.route("**/api/course-directory/**", (route) => {
+		requests++
+		return route.abort()
+	})
+	await newPlayer(page, "Pat Smith")
+	for (const path of ["/courses/new", "/courses/new/bbbbbbbb?updatedAt=2026-11-20T20:53:44.000Z"]) {
+		await page.goto(path)
+		await expect(page.getByText("A course belongs to a group")).toBeVisible()
+		await expect(page.getByRole("button", { name: "Search" })).toHaveCount(0)
+	}
+	expect(requests).toBe(0)
 })
