@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Navigate, Route, Routes } from "react-router"
+import { Link, Navigate, Route, Routes, useMatch } from "react-router"
 
 import { FormError } from "@/components/form-message"
 import { Header } from "@/components/header"
@@ -9,6 +9,7 @@ import { api, errorMessage, OFFLINE_MESSAGE, type Profile } from "@/lib/api"
 import { HomePage } from "@/pages/home"
 import { ProfilePage } from "@/pages/profile"
 import { SignInPage } from "@/pages/sign-in"
+import { TrialPage } from "@/pages/trial"
 
 type Account =
 	| { status: "loading" }
@@ -30,6 +31,7 @@ async function loadAccount(): Promise<Account> {
 export function App() {
 	const [account, setAccount] = useState<Account>({ status: "loading" })
 	const [signOutError, setSignOutError] = useState<string>()
+	const onTrial = useMatch("/trial")
 
 	useEffect(() => {
 		void loadAccount().then(setAccount)
@@ -66,16 +68,26 @@ export function App() {
 				{onSignOut && <Sidebar onSignOut={onSignOut} />}
 				<main className="min-w-0 flex-1 p-4 lg:p-6">
 					<FormError message={signOutError} />
-					{account.status === "loading" && <p role="status">Loading…</p>}
-					{account.status === "failed" && (
-						<div className="flex flex-col items-start gap-4">
-							<FormError message={account.message} />
-							<Button onClick={() => void loadAccount().then(setAccount)}>Try again</Button>
-						</div>
-					)}
-					{account.status === "signed-out" && <SignInPage onSignIn={setProfile} />}
-					{account.status === "signed-in" && (
-						<SignedInRoutes profile={account.profile} onChange={setProfile} />
+					{onTrial ? (
+						// Needs no account, so it also opens without a connection.
+						<TrialPage />
+					) : (
+						<>
+							{account.status === "loading" && <p role="status">Loading…</p>}
+							{account.status === "failed" && (
+								<div className="flex flex-col items-start gap-4">
+									<FormError message={account.message} />
+									<Button onClick={() => void loadAccount().then(setAccount)}>Try again</Button>
+								</div>
+							)}
+							{account.status === "signed-out" && <SignInPage onSignIn={setProfile} />}
+							{account.status === "signed-in" && (
+								<SignedInRoutes profile={account.profile} onChange={setProfile} />
+							)}
+							<Link to="/trial" className="mt-6 inline-block font-medium text-primary underline">
+								Try offline scoring
+							</Link>
+						</>
 					)}
 				</main>
 			</div>

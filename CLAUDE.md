@@ -31,3 +31,4 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 - Local email, including sign-in codes, goes to Mailpit at http://localhost:28025.
 - Endpoints need a session unless marked `@Public()`.
 - The session cookie needs HTTPS or `localhost`. Safari refuses it on `localhost`, so use another browser there.
+- There is no staging site. CapRover is for production only, and all testing is in local Docker. `docs/phone-testing.md` covers testing on real phones. The `/trial` page is temporary.

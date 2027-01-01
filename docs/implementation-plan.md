@@ -26,11 +26,11 @@ All four are engineering recommendations in the technical plan, not interview de
 
 BHMC Groups runs on the existing CapRover server at `groups.bhmc.org`, with its data in the existing DigitalOcean MySQL instance and nothing shared with bhmc.org. That affects the build in five ways:
 
-- **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection uses TLS, and a small connection pool leaves room for whatever else uses the instance.
+- **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection stays on the private network, and the database accepts only allowed IP addresses, so it needs no certificate setup. A small connection pool leaves room for whatever else uses the instance.
 - **Separate sign-in.** Browsers treat `groups.bhmc.org` and `bhmc.org` as the same site, so sharing nothing has to be enforced. The session cookie uses the `__Host-` prefix, which stops other BHMC sites setting or receiving it, and the API rejects changes whose `Origin` is not its own.
 - **Shared server.** The container gets a memory limit, and images are built in CI rather than on the server. Load tests run elsewhere, never on the server that hosts the live BHMC sites.
 - **Backups.** Confirm how the instance is backed up and for how long, and restore the BHMC Groups database as a test before release.
-- **Staging** is a second CapRover app with its own database and login on the same instance, for example at `groups-staging.bhmc.org`.
+- **No staging site.** CapRover hosts production only. All testing is in local Docker, including on real phones ([phone-testing.md](phone-testing.md)).
 
 ## Rules that are still missing
 
@@ -70,7 +70,7 @@ These are costly to add later, so the schema includes them even though the first
 | 1. Skeleton | Workspaces, NestJS health endpoint, React page with the BHMC-based teal theme and page frame, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. Stuart approves the look beside bhmc.org. |
 | 2. Scoring core | Course and playing handicap, stroke allocation, net and gross low total, Stableford | Fixtures pass in Node and in a browser. They cover plus handicaps, handicaps over 18, and rounding at .5. |
 | 3. Sign-in and profile | Emailed codes, sessions, profile, contact-sharing settings, email adapter | Tests cover expired, reused, and over-attempted codes. A browser test signs in, edits the profile, and signs out. |
-| 4. Staging and offline trial | Container image, CapRover staging app, sending domain, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |
+| 4. Offline trial | Container image, the app over HTTPS in local Docker, service worker, one trial scorecard saved on the device | **On a real Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. The same in Safari on a Mac, with the site stopped. A real iPhone is needed before Pilot 1. |
 
 ### Phase B: Groups and games
 
@@ -91,7 +91,7 @@ These are costly to add later, so the schema includes them even though the first
 | 12. Lawler and money | Three of four, snake, segments, net skins, proxies, tie breaks, cent-exact payouts | A real past Lawler round matches its known results. Generated random rounds always have payouts plus refunds equal to buy-ins. |
 | 13. Finalizing | Published results, corrections, republishing | A late upload never changes a published result. Finalizing against stale data is refused. |
 
-**Pilot 1:** play a real Lawler round on staging, with paper scoring alongside. Fix what it turns up before Phase D.
+**Pilot 1:** play a real Lawler round, with paper scoring alongside. Fix what it turns up before Phase D.
 
 ### Phase D: Remaining formats
 
@@ -121,7 +121,7 @@ Invitation emails ship with groups in PR 5, using the retrying outbox introduced
 ```mermaid
 flowchart LR
   P1[1 Skeleton] --> P2[2 Scoring core]
-  P1 --> P3[3 Sign-in] --> P4[4 Staging and trial] --> P5[5 Groups]
+  P1 --> P3[3 Sign-in] --> P4[4 Offline trial] --> P5[5 Groups]
   P5 --> P6[6 Courses] --> P7[7 Games] --> P8[8 Pairings] --> P9[9 Scoring]
   P2 --> P9
   P9 --> P10[10 Offline] --> P11[11 Conflicts] --> P13[13 Finalizing]
@@ -136,8 +136,9 @@ flowchart LR
 
 | Before | Need |
 | --- | --- |
-| PR 4 | A CapRover app and deploy token for staging, DNS for its address, and an email provider account with DNS records for sending from `groups.bhmc.org`. An iPhone and an Android phone for the offline test. |
-| PR 4 | A BHMC Groups database and login for staging on the DigitalOcean MySQL instance, and network access to it from the CapRover server. |
+| PR 4 | An Android phone for the offline test. |
+| Pilot 1 | A borrowed iPhone for the offline test, because Safari is where offline use is most likely to fail. |
+| Pilot 1 | Production: a CapRover app and deploy token, DNS for `groups.bhmc.org`, an email provider account with DNS records for sending from it, and a database and login on the DigitalOcean MySQL instance. Phones on the course can't reach local Docker. |
 | PR 12 | One or two past Lawler rounds with scores, handicaps, and who won what. Results worked out by your group are a far better check than examples written by whoever wrote the code. |
 | PRs 14 to 19 | The same for any other format your group has played, especially The Amateurs. |
 
