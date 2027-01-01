@@ -26,7 +26,7 @@ All four are engineering recommendations in the technical plan, not interview de
 
 BHMC Groups runs on the existing CapRover server at `groups.bhmc.org`, with its data in the existing DigitalOcean MySQL instance and nothing shared with bhmc.org. That affects the build in five ways:
 
-- **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection stays on the private network, encrypted and checked against the database's CA certificate, and the database accepts only allowed IP addresses. A small connection pool leaves room for whatever else uses the instance.
+- **Separate data.** BHMC Groups gets its own database on that instance and a login that can reach only that database. The connection stays on the private network, and the database accepts only allowed IP addresses, so it needs no certificate setup. A small connection pool leaves room for whatever else uses the instance.
 - **Separate sign-in.** Browsers treat `groups.bhmc.org` and `bhmc.org` as the same site, so sharing nothing has to be enforced. The session cookie uses the `__Host-` prefix, which stops other BHMC sites setting or receiving it, and the API rejects changes whose `Origin` is not its own.
 - **Shared server.** The container gets a memory limit, and images are built in CI rather than on the server. Load tests run elsewhere, never on the server that hosts the live BHMC sites.
 - **Backups.** Confirm how the instance is backed up and for how long, and restore the BHMC Groups database as a test before release.
