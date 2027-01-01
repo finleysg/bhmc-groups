@@ -32,10 +32,13 @@ Add an `A` record for `groups.bhmc.org` with the same address as `bhmc.org`.
 | `DATABASE_CA` | The database's CA certificate, which DigitalOcean offers for download with the connection details. Paste the whole file, or put it on one line with `\n` in place of each line break. Required, because MySQL refuses new logins over an unencrypted connection |
 | `AUTH_SECRET`         | The output of `openssl rand -hex 32`. Changing it only stops sign-in codes that haven't been used yet     |
 | `PUBLIC_URL`          | `https://groups.bhmc.org`                                                                                 |
-| `MAIL_FROM`           | `BHMC Groups <noreply@bhmc.org>`, or another address that the mail provider allows                        |
-| `SMTP_URL`            | `smtp://user:password@host:587`, with special characters percent-encoded. An `@` in the user name is `%40` |
+| `MAIL_FROM` | `no-reply@bhmc.org`, or `BHMC Groups <no-reply@bhmc.org>` to show a name |
+| `MAILGUN_API_KEY` | The Mailgun API key |
+| `MAILGUN_SENDER_DOMAIN` | `bhmc.org` |
 | `PROXY_HOPS`          | `1`, for CapRover's nginx. Without it, everyone shares one sign-in limit                                  |
 | `GOLF_COURSE_API_KEY` | The golfcourseapi.com key. Optional                                                                       |
+
+Don't set `MAILPIT_URL`. It sends all email to the local test inbox instead of Mailgun.
 
 3. **Deployment:** enable the app token, for the next section.
 
