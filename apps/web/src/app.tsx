@@ -6,6 +6,7 @@ import { Header } from "@/components/header"
 import { Sidebar } from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { api, errorMessage, OFFLINE_MESSAGE, type Profile } from "@/lib/api"
+import { GroupPage } from "@/pages/group"
 import { HomePage } from "@/pages/home"
 import { ProfilePage } from "@/pages/profile"
 import { SignInPage } from "@/pages/sign-in"
@@ -102,7 +103,8 @@ function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) 
 			<Route path="/profile" element={profilePage} />
 			{props.profile.name ? (
 				<>
-					<Route path="/" element={<HomePage />} />
+					<Route path="/" element={<HomePage profile={props.profile} />} />
+					<Route path="/groups/:groupId" element={<GroupPage playerId={props.profile.id} />} />
 					<Route path="*" element={<Navigate to="/" replace />} />
 				</>
 			) : (

@@ -8,6 +8,6 @@ test("sign in", async ({ page }) => {
 	await signIn(page, newEmail())
 	await page.getByLabel("Name", { exact: true }).fill("Test Player")
 	await page.getByRole("button", { name: "Save" }).click()
-	await expect(page.getByRole("status")).toHaveText("Connected")
+	await expect(page.getByRole("heading", { name: "Your groups" })).toBeVisible()
 	await page.context().storageState({ path: "test-results/session.json" })
 })

@@ -5,6 +5,10 @@ import type { components, paths } from "./api-types"
 export const api = createClient<paths>()
 
 export type Profile = components["schemas"]["ProfileDto"]
+export type Group = components["schemas"]["GroupDto"]
+export type GroupSummary = components["schemas"]["GroupSummaryDto"]
+export type Member = components["schemas"]["MemberDto"]
+export type ReceivedInvitation = components["schemas"]["ReceivedInvitationDto"]
 
 export const OFFLINE_MESSAGE = "We couldn't reach the server. Check your connection and try again."
 

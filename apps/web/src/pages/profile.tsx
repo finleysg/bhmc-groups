@@ -1,11 +1,11 @@
-import { type ReactNode, type SubmitEvent, useState } from "react"
+import { type SubmitEvent, useState } from "react"
 
 import { EmailCodeForm } from "@/components/email-code-form"
+import { Field } from "@/components/field"
 import { FormError } from "@/components/form-message"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api, errorMessage, OFFLINE_MESSAGE, type Profile } from "@/lib/api"
 import { formatIndex, formatPhone, parseIndex, parsePhone } from "@/lib/profile-format"
@@ -181,39 +181,5 @@ function EmailCard({ profile, onChange }: Props) {
 				/>
 			</CardContent>
 		</Card>
-	)
-}
-
-function Field({
-	id,
-	label,
-	hint,
-	error,
-	onValueChange,
-	...input
-}: Omit<React.ComponentProps<"input">, "id" | "onChange"> & {
-	id: string
-	label: string
-	hint?: ReactNode
-	error?: string
-	onValueChange: (value: string) => void
-}) {
-	return (
-		<div className="flex flex-col gap-2">
-			<Label htmlFor={id}>{label}</Label>
-			<Input
-				id={id}
-				aria-invalid={!!error}
-				aria-describedby={`${id}-hint ${id}-error`}
-				onChange={(event) => onValueChange(event.target.value)}
-				{...input}
-			/>
-			{hint && (
-				<p id={`${id}-hint`} className="text-sm text-muted-foreground">
-					{hint}
-				</p>
-			)}
-			<FormError id={`${id}-error`} message={error} />
-		</div>
 	)
 }

@@ -5,12 +5,19 @@ import { expect, type Page } from "@playwright/test"
 /** An address no other test or earlier run has used, so it has no account or limits yet. */
 export const newEmail = () => `player-${randomUUID()}@example.com`
 
-/** Reads the code from Mailpit, which receives the app's email (see docker-compose.yml). */
-export async function emailedCode(email: string): Promise<string> {
-	const query = new URLSearchParams({ query: `to:${email}`, limit: "1" })
+/**
+ * The subjects of the email sent to an address, newest first. Read from Mailpit, which receives the
+ * app's email (see docker-compose.yml).
+ */
+export async function emailsTo(email: string): Promise<string[]> {
+	const query = new URLSearchParams({ query: `to:${email}` })
 	const response = await fetch(`http://localhost:28025/api/v1/search?${query}`)
 	const { messages } = (await response.json()) as { messages: { Subject: string }[] }
-	const code = messages[0]?.Subject.match(/^\d{6}/)?.[0]
+	return messages.map(({ Subject }) => Subject)
+}
+
+export async function emailedCode(email: string): Promise<string> {
+	const code = (await emailsTo(email))[0]?.match(/^\d{6}/)?.[0]
 	if (!code) throw new Error(`No code was emailed to ${email}`)
 	return code
 }
