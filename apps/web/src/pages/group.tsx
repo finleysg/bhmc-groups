@@ -166,7 +166,7 @@ function InviteCard({ group, onChange }: Props) {
 			onChange(data)
 		})
 		if (invited) {
-			setNotice(`We're emailing an invitation to ${email.trim()}.`)
+			setNotice(`Invited ${email.trim()}.`)
 			setEmail("")
 		}
 	}

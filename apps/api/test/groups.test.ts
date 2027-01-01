@@ -348,6 +348,40 @@ describe("invitations", () => {
 		expect(answers.map(({ status }) => status)).toEqual(all.map(() => 200))
 	})
 
+	test("don't affect someone who is already in the group under another address", async () => {
+		const pat = await newPlayer("Pat")
+		const sam = await newPlayer("Sam")
+		const group = await createGroup(pat)
+		await join(group, pat, sam)
+		const joinedAt = new Date("2026-06-01T12:00:00Z")
+		await db.update(memberships).set({ joinedAt }).where(eq(memberships.userId, sam.id))
+		await invite(pat, group, "sam2@example.com").expect(201)
+		await db.update(users).set({ email: "sam2@example.com" }).where(eq(users.id, sam.id))
+
+		expect(await received(sam)).toEqual([])
+		await accept(sam, group).expect(200)
+		const [membership] = await db.select().from(memberships).where(eq(memberships.userId, sam.id))
+		expect(membership).toMatchObject({ joinedAt, endedAt: null })
+		expect((await read(pat, group)).sentInvitations).toEqual([])
+	})
+
+	test("stop being emailed after five a day to one address, but still arrive", async () => {
+		const sam = await newPlayer("Sam")
+		for (let i = 0; i < 6; i++) {
+			const player = await newPlayer(`P${i}`)
+			await invite(player, await createGroup(player, `Crew ${i}`), sam.email).expect(201)
+		}
+		await app.get(OutboxService).deliver()
+		expect(sendMail).toHaveBeenCalledTimes(5)
+		expect(await received(sam)).toHaveLength(6)
+
+		await age(DAY)
+		const alex = await newPlayer("Alex")
+		await invite(alex, await createGroup(alex), sam.email).expect(201)
+		await app.get(OutboxService).deliver()
+		expect(sendMail).toHaveBeenCalledTimes(6)
+	})
+
 	test("need a name to accept", async () => {
 		const pat = await newPlayer("Pat")
 		const unnamed = await newPlayer(null)
@@ -443,6 +477,15 @@ describe("leaving and removing", () => {
 		await accept(sam, group).expect(404)
 		const [row] = await db.select().from(groups)
 		expect(row.archivedAt).toBeInstanceOf(Date)
+	})
+
+	test("frees the name of a closed group, and keeps it in the closed group's record", async () => {
+		const pat = await newPlayer("Pat")
+		for (let i = 0; i < 2; i++) await leave(pat, await createGroup(pat)).expect(204)
+		await createGroup(pat)
+		await call(pat, "post", "/groups", { name: "tuesday crew" }).expect(409)
+		const names = (await db.select().from(groups)).map(({ name }) => name)
+		expect(names).toEqual(["Tuesday Crew", "Tuesday Crew", "Tuesday Crew"])
 	})
 })
 

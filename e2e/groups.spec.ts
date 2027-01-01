@@ -28,7 +28,7 @@ test("a player creates a group, invites another, and hands it over", async ({ pa
 
 	await page.getByLabel("Email").fill(samEmail)
 	await page.getByRole("button", { name: "Send invitation" }).click()
-	await expect(page.getByRole("status")).toContainText("We're emailing an invitation")
+	await expect(page.getByRole("status")).toContainText(`Invited ${samEmail}`)
 	await expect(
 		page.getByRole("button", { name: `Cancel the invitation to ${samEmail}` }),
 	).toBeVisible()
@@ -76,6 +76,38 @@ test("a player declines an invitation", async ({ page, browser }) => {
 	await sam.getByRole("button", { name: "Decline" }).click()
 	await expect(sam.getByText("You're not in a group yet")).toBeVisible()
 	await sam.reload()
+	await expect(sam.getByText("You're not in a group yet")).toBeVisible()
+	await samContext.close()
+})
+
+test("two invitations declined close together both stay gone", async ({ page, browser }) => {
+	const samEmail = newEmail()
+	await newPlayer(page, "Pat Smith")
+	for (let i = 0; i < 2; i++) {
+		await page.goto("/")
+		await page.getByLabel("Group name").fill(`Crew ${newEmail().slice(7, 43)}`)
+		await page.getByRole("button", { name: "Create group" }).click()
+		await page.getByLabel("Email").fill(samEmail)
+		await page.getByRole("button", { name: "Send invitation" }).click()
+		await expect.poll(async () => (await emailsTo(samEmail)).length).toBe(i + 1)
+	}
+
+	const samContext = await browser.newContext()
+	const sam = await samContext.newPage()
+	await newPlayer(sam, "Sam Jones", samEmail)
+	const decline = sam.getByRole("button", { name: "Decline" })
+	await expect(decline).toHaveCount(2)
+
+	// Holds both answers until both buttons have been clicked.
+	let release = () => {}
+	const bothClicked = new Promise<void>((resolve) => (release = resolve))
+	await sam.route("**/decline", async (route) => {
+		await bothClicked
+		await route.continue()
+	})
+	await decline.first().click()
+	await decline.last().click()
+	release()
 	await expect(sam.getByText("You're not in a group yet")).toBeVisible()
 	await samContext.close()
 })

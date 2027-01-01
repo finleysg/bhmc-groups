@@ -62,10 +62,17 @@ export function HomePage({ profile }: { profile: Profile }) {
 							key={invitation.groupId}
 							invitation={invitation}
 							onDecline={() =>
-								setHome({
-									...home,
-									invitations: home.invitations.filter((other) => other !== invitation),
-								})
+								// From the current list, because another may have been declined meanwhile.
+								setHome((current) =>
+									current.status === "loaded"
+										? {
+												...current,
+												invitations: current.invitations.filter(
+													({ groupId }) => groupId !== invitation.groupId,
+												),
+											}
+										: current,
+								)
 							}
 						/>
 					))}

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm"
 import {
 	boolean,
 	char,
@@ -66,9 +67,12 @@ export const sessions = mysqlTable(
 
 export const groups = mysqlTable("groups", {
 	id: char({ length: 36 }).primaryKey(),
-	// MySQL ignores case and accents when it compares names, so "The Crew" and "the crew" can't both
-	// exist.
-	name: varchar({ length: 60 }).notNull().unique(),
+	name: varchar({ length: 60 }).notNull(),
+	// Null once the group is archived, so only open groups need different names. MySQL ignores case
+	// and accents when it compares them, so "The Crew" and "the crew" can't both be open.
+	openName: varchar("open_name", { length: 60 })
+		.generatedAlwaysAs(sql`(if(\`archived_at\` is null, \`name\`, null))`, { mode: "virtual" })
+		.unique(),
 	// Whoever created the group, or the member they chose to take over.
 	creatorId: char("creator_id", { length: 36 })
 		.notNull()

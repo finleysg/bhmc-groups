@@ -15,6 +15,13 @@
       "when": 1798817526873,
       "tag": "0001_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1798818763950,
+      "tag": "0002_open_group_names",
+      "breakpoints": true
     }
   ]
 }

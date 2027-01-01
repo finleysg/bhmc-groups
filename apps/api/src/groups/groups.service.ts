@@ -29,6 +29,8 @@ const INVITATION_LIFETIME = 30 * DAY
 const RESEND_COOLDOWN = 10 * MINUTE
 // Anyone can sign up, so this keeps the app from being used to send junk email.
 const MAX_INVITATIONS_PER_DAY = 50
+// From everyone together, so that many accounts can't flood one person.
+const MAX_EMAILS_PER_ADDRESS_PER_DAY = 5
 
 const pending = () => and(eq(invitations.status, "pending"), gt(invitations.expiresAt, new Date()))
 
@@ -114,9 +116,17 @@ export class GroupsService {
 						eq(users.email, email),
 					),
 				)
+			// This confirms an address that the member may not share, but only to someone in the group who
+			// already knows it. Hiding it would mean waiting for an answer that can't come.
 			if (member) throw new ConflictException("That player is already in the group.")
 			await checkInvitationLimits(tx, groupId, userId, email)
 
+			const [{ today }] = await tx
+				.select({ today: count() })
+				.from(invitations)
+				.where(
+					and(eq(invitations.email, email), gt(invitations.createdAt, new Date(Date.now() - DAY))),
+				)
 			const mine = and(
 				eq(invitations.groupId, groupId),
 				eq(invitations.invitedBy, userId),
@@ -133,6 +143,9 @@ export class GroupsService {
 				createdAt: new Date(now),
 				expiresAt: new Date(now + INVITATION_LIFETIME),
 			})
+			// Still on their home page when they sign in, so strangers can't use up the limit to block a
+			// real invitation.
+			if (today >= MAX_EMAILS_PER_ADDRESS_PER_DAY) return
 			const inviter = (await namedUser(tx, userId)).name.replace(/\s+/g, " ")
 			await this.outbox.add(tx, {
 				to: email,
@@ -216,7 +229,16 @@ export class GroupsService {
 			.innerJoin(invitations, and(eq(invitations.email, users.email), pending()))
 			.innerJoin(groups, and(eq(groups.id, invitations.groupId), isNull(groups.archivedAt)))
 			.innerJoin(inviters, eq(inviters.id, invitations.invitedBy))
-			.where(eq(users.id, userId))
+			// They may already be a member, if they were invited at another address and now use it.
+			.leftJoin(
+				memberships,
+				and(
+					eq(memberships.groupId, groups.id),
+					eq(memberships.userId, users.id),
+					isNull(memberships.endedAt),
+				),
+			)
+			.where(and(eq(users.id, userId), isNull(memberships.userId)))
 			.orderBy(desc(invitations.createdAt))
 		// Several members can invite the same player. Show the newest for each group.
 		const newest = rows.filter(
@@ -228,6 +250,7 @@ export class GroupsService {
 
 	async accept(groupId: string, userId: string): Promise<GroupDto> {
 		await this.answer(groupId, userId, "accepted", async (tx) => {
+			if (await isMember(tx, groupId, userId)) return
 			const joinedAt = new Date()
 			await tx
 				.insert(memberships)
