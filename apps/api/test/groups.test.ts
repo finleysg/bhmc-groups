@@ -62,7 +62,9 @@ async function newPlayer(
 	const id = randomUUID()
 	const email = `${(name ?? "new").toLowerCase()}@example.com`
 	await db.insert(users).values({ id, email, name, createdAt: new Date(), ...details })
-	const token = await db.transaction((tx) => app.get(SessionsService).create(tx, id))
+	const token = await db.transaction((tx) => app.get(SessionsService).create(tx, id), {
+		isolationLevel: "read committed",
+	})
 	return { id, email, cookie: `__Host-session=${token}` }
 }
 
