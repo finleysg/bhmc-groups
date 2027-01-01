@@ -70,7 +70,7 @@ These are costly to add later, so the schema includes them even though the first
 | 1. Skeleton | Workspaces, NestJS health endpoint, React page with the BHMC-based teal theme and page frame, migration runner, local MySQL, CI, `CLAUDE.md` with project commands | From a clean clone, one command starts everything. CI builds, migrates an empty database, and loads the page in a browser. Stuart approves the look beside bhmc.org. |
 | 2. Scoring core | Course and playing handicap, stroke allocation, net and gross low total, Stableford | Fixtures pass in Node and in a browser. They cover plus handicaps, handicaps over 18, and rounding at .5. |
 | 3. Sign-in and profile | Emailed codes, sessions, profile, contact-sharing settings, email adapter | Tests cover expired, reused, and over-attempted codes. A browser test signs in, edits the profile, and signs out. |
-| 4. Offline trial | Container image, the app over HTTPS in local Docker, service worker, one trial scorecard saved on the device | **On a real iPhone and Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. Repeat on iPhone in Safari and from the home screen. |
+| 4. Offline trial | Container image, the app over HTTPS in local Docker, service worker, one trial scorecard saved on the device | **On a real Android phone:** load, switch to airplane mode, enter 18 holes, force quit, reopen, and find every score. The same in Safari on a Mac, with the site stopped. A real iPhone is needed before Pilot 1. |
 
 ### Phase B: Groups and games
 
@@ -136,7 +136,8 @@ flowchart LR
 
 | Before | Need |
 | --- | --- |
-| PR 4 | An iPhone and an Android phone for the offline test. |
+| PR 4 | An Android phone for the offline test. |
+| Pilot 1 | A borrowed iPhone for the offline test, because Safari is where offline use is most likely to fail. |
 | Pilot 1 | Production: a CapRover app and deploy token, DNS for `groups.bhmc.org`, an email provider account with DNS records for sending from it, and a database and login on the DigitalOcean MySQL instance. Phones on the course can't reach local Docker. |
 | PR 12 | One or two past Lawler rounds with scores, handicaps, and who won what. Results worked out by your group are a far better check than examples written by whoever wrote the code. |
 | PRs 14 to 19 | The same for any other format your group has played, especially The Amateurs. |

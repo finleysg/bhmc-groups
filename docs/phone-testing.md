@@ -27,4 +27,13 @@ Do this three times: in Safari on an iPhone, from the home screen on the same iP
 5. Force quit the browser or app.
 6. Open the site again, still in airplane mode, and tap **Try offline scoring**.
 
+### Without an iPhone
+
+Safari on a Mac uses the same browser engine, so it catches many of the same problems. It doesn't replace the iPhone test, because iOS manages memory and storage in its own way.
+
+1. Open `http://<mac>.local:3403/root.crt`, add it to Keychain Access, open it there, and set **Trust** to **Always Trust**.
+2. Follow the steps above in Safari, but run `pnpm phone:stop` instead of using airplane mode, and quit Safari with Command-Q.
+
+### Result
+
 It passes if all 18 scores are there. Write down the phone, its system version, and the lines above the scorecard, whether it passes or not. **Start over** clears the scorecard for another run.
