@@ -1,14 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { Transform } from "class-transformer"
 import { IsUUID, Length, ValidateIf } from "class-validator"
 
 import type { users } from "../database/schema.js"
+import { SingleLine } from "../single-line.js"
 
 export class CreateGroupDto {
 	@ApiProperty()
-	@Transform(({ value }: { value: unknown }) =>
-		typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value,
-	)
+	@SingleLine()
 	@Length(1, 60, { message: "Enter a name for the group, up to 60 characters." })
 	name!: string
 }

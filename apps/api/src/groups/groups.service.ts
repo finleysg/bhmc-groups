@@ -296,7 +296,7 @@ export class GroupsService {
 }
 
 /** The same whether or not the group exists. */
-const groupNotFound = () => new NotFoundException("You're not in that group.")
+export const groupNotFound = () => new NotFoundException("You're not in that group.")
 
 async function lock(tx: Transaction, groupId: string) {
 	const [group] = await tx
@@ -313,7 +313,7 @@ async function lockAsMember(tx: Transaction, groupId: string, userId: string) {
 	return group
 }
 
-async function isMember(tx: Transaction, groupId: string, userId: string): Promise<boolean> {
+export async function isMember(tx: Transaction, groupId: string, userId: string): Promise<boolean> {
 	const rows = await tx
 		.select({ userId: memberships.userId })
 		.from(memberships)

@@ -1,17 +1,9 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-import { emailsTo, newEmail, signIn } from "./sign-in"
+import { emailsTo, newEmail, newPlayer } from "./sign-in"
 
 // Each test needs its own players.
 test.use({ storageState: { cookies: [], origins: [] } })
-
-async function newPlayer(page: Page, name: string, email = newEmail()) {
-	await page.goto("/")
-	await signIn(page, email)
-	await page.getByLabel("Name", { exact: true }).fill(name)
-	await page.getByRole("button", { name: "Save" }).click()
-	await expect(page.getByRole("heading", { name: "Your groups" })).toBeVisible()
-}
 
 test("a player creates a group, invites another, and hands it over", async ({ page, browser }) => {
 	page.on("dialog", (dialog) => void dialog.accept())
