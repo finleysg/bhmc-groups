@@ -1,4 +1,4 @@
-import { Home, LogOut, UserRound } from "lucide-react"
+import { Flag, Home, LogOut, UserRound } from "lucide-react"
 import { NavLink } from "react-router"
 
 const itemClass =
@@ -10,6 +10,10 @@ export function SidebarNav({ onSignOut }: { onSignOut: () => void }) {
 			<NavLink to="/" className={itemClass}>
 				<Home className="size-4" />
 				Home
+			</NavLink>
+			<NavLink to="/courses" className={itemClass}>
+				<Flag className="size-4" />
+				Courses
 			</NavLink>
 			<NavLink to="/profile" className={itemClass}>
 				<UserRound className="size-4" />

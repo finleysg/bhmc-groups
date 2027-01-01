@@ -8,6 +8,9 @@ export type Profile = components["schemas"]["ProfileDto"]
 export type Group = components["schemas"]["GroupDto"]
 export type GroupSummary = components["schemas"]["GroupSummaryDto"]
 export type Member = components["schemas"]["MemberDto"]
+export type Course = components["schemas"]["CourseDto"]
+export type CourseSummary = components["schemas"]["CourseSummaryDto"]
+export type Hole = components["schemas"]["HoleDto"]
 export type ReceivedInvitation = components["schemas"]["ReceivedInvitationDto"]
 
 export const OFFLINE_MESSAGE = "We couldn't reach the server. Check your connection and try again."

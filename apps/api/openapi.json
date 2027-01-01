@@ -929,6 +929,247 @@
 					"Invitations"
 				]
 			}
+		},
+		"/api/courses": {
+			"get": {
+				"operationId": "CoursesController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/CourseSummaryDto"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Courses"
+				]
+			},
+			"post": {
+				"operationId": "CoursesController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateCourseDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CourseDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Courses"
+				]
+			}
+		},
+		"/api/courses/{courseId}": {
+			"get": {
+				"operationId": "CoursesController_read",
+				"parameters": [
+					{
+						"name": "courseId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CourseDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Courses"
+				]
+			},
+			"put": {
+				"operationId": "CoursesController_update",
+				"parameters": [
+					{
+						"name": "courseId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateCourseDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CourseDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Courses"
+				]
+			}
 		}
 	},
 	"info": {
@@ -1222,6 +1463,229 @@
 					"groupId",
 					"groupName",
 					"invitedBy"
+				]
+			},
+			"CourseSummaryDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"groupName": {
+						"type": "string",
+						"nullable": true,
+						"description": "The group that can change the course. Null if the player isn't in it, because outsiders can't know that a group exists"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"groupName"
+				]
+			},
+			"HoleDto": {
+				"type": "object",
+				"properties": {
+					"par": {
+						"type": "number",
+						"minimum": 3,
+						"maximum": 6
+					},
+					"strokeIndex": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 18,
+						"description": "The hole's handicap. 1 is the first to get a stroke"
+					}
+				},
+				"required": [
+					"par",
+					"strokeIndex"
+				]
+			},
+			"RatingSetDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Who the ratings are for, such as Men"
+					},
+					"courseRating": {
+						"type": "number",
+						"minimum": 40,
+						"maximum": 90
+					},
+					"slope": {
+						"type": "number",
+						"minimum": 55,
+						"maximum": 155
+					},
+					"holes": {
+						"minItems": 18,
+						"maxItems": 18,
+						"description": "In playing order",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/HoleDto"
+						}
+					}
+				},
+				"required": [
+					"name",
+					"courseRating",
+					"slope",
+					"holes"
+				]
+			},
+			"TeeDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"ratingSets": {
+						"minItems": 1,
+						"maxItems": 4,
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/RatingSetDto"
+						}
+					}
+				},
+				"required": [
+					"name",
+					"ratingSets"
+				]
+			},
+			"CreateCourseDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"timeZone": {
+						"type": "string",
+						"enum": [
+							"America/New_York",
+							"America/Chicago",
+							"America/Denver",
+							"America/Phoenix",
+							"America/Los_Angeles",
+							"America/Anchorage",
+							"Pacific/Honolulu"
+						]
+					},
+					"tees": {
+						"minItems": 1,
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TeeDto"
+						}
+					},
+					"groupId": {
+						"type": "string",
+						"description": "The group whose members can change the course"
+					}
+				},
+				"required": [
+					"name",
+					"timeZone",
+					"tees",
+					"groupId"
+				]
+			},
+			"CourseDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"timeZone": {
+						"type": "string",
+						"enum": [
+							"America/New_York",
+							"America/Chicago",
+							"America/Denver",
+							"America/Phoenix",
+							"America/Los_Angeles",
+							"America/Anchorage",
+							"Pacific/Honolulu"
+						]
+					},
+					"tees": {
+						"minItems": 1,
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TeeDto"
+						}
+					},
+					"id": {
+						"type": "string"
+					},
+					"groupName": {
+						"type": "string",
+						"nullable": true,
+						"description": "As in CourseSummaryDto"
+					},
+					"abandoned": {
+						"type": "boolean",
+						"description": "Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it"
+					},
+					"version": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"name",
+					"timeZone",
+					"tees",
+					"id",
+					"groupName",
+					"abandoned",
+					"version"
+				]
+			},
+			"UpdateCourseDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"timeZone": {
+						"type": "string",
+						"enum": [
+							"America/New_York",
+							"America/Chicago",
+							"America/Denver",
+							"America/Phoenix",
+							"America/Los_Angeles",
+							"America/Anchorage",
+							"Pacific/Honolulu"
+						]
+					},
+					"tees": {
+						"minItems": 1,
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TeeDto"
+						}
+					},
+					"version": {
+						"type": "number",
+						"description": "The version that the changes were made to"
+					}
+				},
+				"required": [
+					"name",
+					"timeZone",
+					"tees",
+					"version"
 				]
 			}
 		}

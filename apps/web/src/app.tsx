@@ -6,6 +6,8 @@ import { Header } from "@/components/header"
 import { Sidebar } from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { api, errorMessage, OFFLINE_MESSAGE, type Profile } from "@/lib/api"
+import { CopyCoursePage, EditCoursePage, NewCoursePage } from "@/pages/course-form"
+import { CoursePage, CoursesPage } from "@/pages/courses"
 import { GroupPage } from "@/pages/group"
 import { HomePage } from "@/pages/home"
 import { ProfilePage } from "@/pages/profile"
@@ -105,6 +107,11 @@ function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) 
 				<>
 					<Route path="/" element={<HomePage profile={props.profile} />} />
 					<Route path="/groups/:groupId" element={<GroupPage playerId={props.profile.id} />} />
+					<Route path="/courses" element={<CoursesPage />} />
+					<Route path="/courses/new" element={<NewCoursePage />} />
+					<Route path="/courses/:courseId" element={<CoursePage />} />
+					<Route path="/courses/:courseId/edit" element={<EditCoursePage />} />
+					<Route path="/courses/:courseId/copy" element={<CopyCoursePage />} />
 					<Route path="*" element={<Navigate to="/" replace />} />
 				</>
 			) : (

@@ -10,6 +10,7 @@ import {
 	mysqlTable,
 	primaryKey,
 	text,
+	unique,
 	varchar,
 } from "drizzle-orm/mysql-core"
 
@@ -125,6 +126,70 @@ export const invitations = mysqlTable(
 		index("invitations_group_id_email").on(table.groupId, table.email),
 		index("invitations_email_status").on(table.email, table.status),
 		index("invitations_invited_by_created_at").on(table.invitedBy, table.createdAt),
+	],
+)
+
+/** Everyone can see every course. Members of the group that added it can change it. */
+export const courses = mysqlTable("courses", {
+	id: char({ length: 36 }).primaryKey(),
+	groupId: char("group_id", { length: 36 })
+		.notNull()
+		.references(() => groups.id),
+	// Different for every course, ignoring case and accents, so players can tell them apart.
+	name: varchar({ length: 60 }).notNull().unique(),
+	// An IANA name, such as America/Chicago.
+	timeZone: varchar("time_zone", { length: 40 }).notNull(),
+	// Goes up with each change, so an edit that started from an older one can be refused.
+	version: int().notNull().default(1),
+	createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+})
+
+// Saving a course replaces its tees, rating sets, and holes, so nothing else should refer to them.
+
+export const tees = mysqlTable(
+	"tees",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		courseId: char("course_id", { length: 36 })
+			.notNull()
+			.references(() => courses.id, { onDelete: "cascade" }),
+		position: int().notNull(),
+		name: varchar({ length: 30 }).notNull(),
+	},
+	(table) => [unique("tees_course_id_position").on(table.courseId, table.position)],
+)
+
+/** How a tee is rated for some players, such as men or women. */
+export const ratingSets = mysqlTable(
+	"rating_sets",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		teeId: char("tee_id", { length: 36 })
+			.notNull()
+			.references(() => tees.id, { onDelete: "cascade" }),
+		position: int().notNull(),
+		name: varchar({ length: 30 }).notNull(),
+		courseRating: decimal("course_rating", { precision: 3, scale: 1, mode: "number" }).notNull(),
+		slope: int().notNull(),
+	},
+	(table) => [unique("rating_sets_tee_id_position").on(table.teeId, table.position)],
+)
+
+export const holes = mysqlTable(
+	"holes",
+	{
+		ratingSetId: char("rating_set_id", { length: 36 })
+			.notNull()
+			.references(() => ratingSets.id, { onDelete: "cascade" }),
+		// 1 to 18.
+		number: int().notNull(),
+		par: int().notNull(),
+		// The hole's handicap: 1 is the first to get a stroke.
+		strokeIndex: int("stroke_index").notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.ratingSetId, table.number] }),
+		unique("holes_rating_set_id_stroke_index").on(table.ratingSetId, table.strokeIndex),
 	],
 )
 

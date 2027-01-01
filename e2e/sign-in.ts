@@ -33,6 +33,15 @@ export async function signIn(page: Page, email: string) {
 	await expect(page.getByText("Welcome! Add your name")).toBeVisible()
 }
 
+/** Signs up a player with a name, up to their home page. */
+export async function newPlayer(page: Page, name: string, email = newEmail()) {
+	await page.goto("/")
+	await signIn(page, email)
+	await page.getByLabel("Name", { exact: true }).fill(name)
+	await page.getByRole("button", { name: "Save" }).click()
+	await expect(page.getByRole("heading", { name: "Your groups" })).toBeVisible()
+}
+
 export async function openNavigation(page: Page) {
 	const menu = page.getByRole("button", { name: "Open menu" })
 	if (await menu.isVisible()) await menu.click()
