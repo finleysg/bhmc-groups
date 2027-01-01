@@ -7,7 +7,6 @@ export default defineConfig({
 			AUTH_SECRET: "test",
 			MAIL_FROM: "test@example.com",
 			PUBLIC_URL: "https://groups.test",
-			SMTP_URL: "smtp://127.0.0.1:1",
 		},
 	},
 })
