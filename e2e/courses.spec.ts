@@ -43,6 +43,8 @@ test("a player adds a course, and another group copies it but can't change it", 
 	await page.getByRole("button", { name: "Save course" }).click()
 	await expect(page.getByRole("alert")).toHaveText([
 		"Enter a name for the course.",
+		"Enter the course's city.",
+		"Two letters, such as MN.",
 		"Enter a name.",
 		"Enter a rating from 40 to 90, such as 71.3.",
 		"Enter a slope from 55 to 155.",
@@ -50,6 +52,8 @@ test("a player adds a course, and another group copies it but can't change it", 
 	])
 
 	await page.getByLabel("Course name").fill(courseName)
+	await page.getByLabel("City").fill("Coon Rapids")
+	await page.getByLabel("State").fill("mn")
 	await page.getByLabel("Tee name").fill("White")
 	const men = page.getByRole("group", { name: "Men rating", exact: true })
 	await men.getByLabel("Course rating").fill("70.1")
@@ -121,57 +125,25 @@ test("a player adds a course, and another group copies it but can't change it", 
 	await expect(sam.getByRole("alert")).toContainText("You can copy it instead")
 
 	await sam.goto(`${original}/copy`)
-	await sam.getByLabel("Course name").fill(courseName)
+	await expect(sam.getByLabel("Course name")).toHaveValue(courseName)
 	await sam.getByRole("button", { name: "Save course" }).click()
-	await expect(sam.getByRole("alert")).toContainText("already has that name")
+	await expect(sam.getByText("Coon Rapids, MN. Central time.")).toBeVisible()
+	await expect(sam.getByRole("region", { name: "White, Women" })).toContainText("Rating 75.4")
+	await expect(sam.getByRole("link", { name: "Edit" })).toBeVisible()
+
+	// Another copy in the same group needs its own name.
+	await sam.getByRole("link", { name: "Copy" }).click()
+	await expect(sam.getByText("needs a different name")).toBeVisible()
+	await expect(sam.getByLabel("Course name")).toHaveValue(courseName)
+	await sam.getByRole("button", { name: "Save course" }).click()
+	await expect(sam.getByRole("alert")).toContainText("already has a course with that name")
 	await sam.getByLabel("Course name").fill(`${courseName} East`)
 	await sam.getByRole("button", { name: "Save course" }).click()
 	await expect(sam.getByRole("heading", { name: `${courseName} East` })).toBeVisible()
-	await expect(sam.getByRole("region", { name: "White, Women" })).toContainText("Rating 75.4")
-	await expect(sam.getByRole("link", { name: "Edit" })).toBeVisible()
+	await openCourses(sam)
+	// The original and both of Sam's.
+	await expect(sam.getByRole("link", { name: courseName })).toHaveCount(3)
 	await samContext.close()
-})
-
-test("a copy replaces a course whose group has closed", async ({ page }) => {
-	const courseName = unique("Pines")
-	await newPlayer(page, "Pat Smith")
-	await createGroup(page, unique("Crew"))
-	const courseId = await page.evaluate(
-		async ({ name, holes, groupId }) => {
-			const ratingSets = [{ name: "Men", courseRating: 70.1, slope: 128, holes }]
-			const response = await fetch("/api/courses", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					name,
-					groupId,
-					timeZone: "America/Chicago",
-					tees: [{ name: "White", ratingSets }],
-				}),
-			})
-			return ((await response.json()) as { id: string }).id
-		},
-		{
-			name: courseName,
-			holes: PARS.map((par, i) => ({ par, strokeIndex: HANDICAPS[i] })),
-			groupId: page.url().split("/").at(-1)!,
-		},
-	)
-	page.once("dialog", (dialog) => void dialog.accept())
-	await page.getByRole("button", { name: "Leave group" }).click()
-	await expect(page.getByText("You're not in a group yet")).toBeVisible()
-	await createGroup(page, unique("Crew"))
-
-	await page.goto(`/courses/${courseId}`)
-	await expect(page.getByText("The group that added this course has closed.")).toBeVisible()
-	await page.getByRole("link", { name: "Copy" }).click()
-	await expect(page.getByLabel("Course name")).toHaveValue(courseName)
-	await page.getByLabel("Slope").fill("130")
-	await page.getByRole("button", { name: "Save course" }).click()
-	await expect(page.getByRole("link", { name: "Edit" })).toBeVisible()
-	await expect(page.getByText("Slope 130")).toBeVisible()
-	await openCourses(page)
-	await expect(page.getByRole("link", { name: courseName })).toHaveCount(1)
 })
 
 test("the course form fits the screen with the largest text", async ({ page }) => {
@@ -182,4 +154,49 @@ test("the course form fits the screen with the largest text", async ({ page }) =
 	await page.goto("/courses/new")
 	await expect(page.getByRole("group", { name: "Hole 18" })).toBeVisible()
 	expect(await page.locator("html").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test("a copy needs a new name only in the group that has the original", async ({ page }) => {
+	const [crew, other] = [unique("Crew"), unique("Other")]
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, crew)
+	await page.goto("/")
+	await createGroup(page, other)
+	// Also without a city and state, like a course from before those were asked for.
+	const course = { id: "old", name: "Pines", city: "", state: "", groupName: crew }
+	const ratingSets = [
+		{
+			name: "Men",
+			courseRating: 70.1,
+			slope: 128,
+			holes: PARS.map((par, i) => ({ par, strokeIndex: HANDICAPS[i] })),
+		},
+	]
+	await page.route("**/api/courses", (route) => route.fulfill({ json: [course] }))
+	await page.route("**/api/courses/old", (route) =>
+		route.fulfill({
+			json: {
+				...course,
+				timeZone: "America/Chicago",
+				version: 1,
+				tees: [{ name: "White", ratingSets }],
+			},
+		}),
+	)
+
+	await openCourses(page)
+	const link = page.getByRole("link", { name: "Pines" })
+	await expect(link).toHaveText(`PinesAdded by ${crew}`)
+	await link.click()
+	await expect(page.getByText(/^Central time\./)).toBeVisible()
+
+	await page.getByRole("link", { name: "Copy" }).click()
+	const hint = page.getByText("needs a different name")
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
+	await expect(hint).toBeHidden()
+	await page.getByLabel("Group", { exact: true }).selectOption(crew)
+	await expect(hint).toBeVisible()
+	await page.getByLabel("Group", { exact: true }).selectOption(other)
+	await expect(hint).toBeHidden()
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
 })

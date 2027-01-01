@@ -9,6 +9,7 @@ import {
 	IsNumber,
 	IsUUID,
 	Length,
+	Matches,
 	Max,
 	Min,
 	ValidateNested,
@@ -98,6 +99,15 @@ class CourseDefinitionDto {
 	@Length(1, 60, { message: "Enter a name for the course, up to 60 characters." })
 	name!: string
 
+	@ApiProperty()
+	@SingleLine()
+	@Length(1, 60, { message: "Enter the course's city, up to 60 characters." })
+	city!: string
+
+	@ApiProperty({ description: "Two capital letters" })
+	@Matches(/^[A-Z]{2}$/, { message: "Enter the course's state as two letters, such as MN." })
+	state!: string
+
 	@ApiProperty({ enum: TIME_ZONES })
 	@IsIn(TIME_ZONES, { message: "Choose the course's time zone." })
 	timeZone!: TimeZone
@@ -130,6 +140,12 @@ export class CourseSummaryDto {
 	@ApiProperty()
 	name!: string
 
+	@ApiProperty()
+	city!: string
+
+	@ApiProperty()
+	state!: string
+
 	@ApiProperty({
 		type: String,
 		nullable: true,
@@ -145,12 +161,6 @@ export class CourseDto extends CourseDefinitionDto {
 
 	@ApiProperty({ type: String, nullable: true, description: "As in CourseSummaryDto" })
 	groupName!: string | null
-
-	@ApiProperty({
-		description:
-			"Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it",
-	})
-	abandoned!: boolean
 
 	@ApiProperty()
 	version!: number

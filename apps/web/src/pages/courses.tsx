@@ -20,13 +20,19 @@ export function CoursesPage() {
 						</Button>
 						{courses.length === 0 && <p>Nobody has added a course yet.</p>}
 						<ul className="flex flex-col gap-2">
-							{courses.map(({ id, name, groupName }) => (
+							{courses.map(({ id, name, city, state, groupName }) => (
 								<li key={id}>
 									<Link
 										to={`/courses/${id}`}
 										className="flex flex-col rounded-xl border bg-card p-4 shadow-xs hover:bg-accent"
 									>
 										<span className="font-semibold break-words">{name}</span>
+										{/* Courses from before these were asked for don't have them. */}
+										{city && (
+											<span className="text-sm break-words text-muted-foreground">
+												{city}, {state}
+											</span>
+										)}
 										{groupName && (
 											<span className="text-sm break-words text-muted-foreground">
 												Added by {groupName}
@@ -52,12 +58,11 @@ function CourseDetails({ course }: { course: Course }) {
 		<div className="flex max-w-md flex-col gap-4">
 			<h1 className="text-2xl font-bold break-words text-primary">{course.name}</h1>
 			<p className="text-sm break-words">
+				{course.city && `${course.city}, ${course.state}. `}
 				{TIME_ZONES[course.timeZone]} time.{" "}
 				{course.groupName
 					? `Members of ${course.groupName} can change this course.`
-					: course.abandoned
-						? "The group that added this course has closed. To change it, make a copy with the same name, which replaces it."
-						: "Another group added this course. To change it, make a copy for your group."}
+					: "Another group added this course. To change it, make a copy for your group."}
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{course.groupName && (

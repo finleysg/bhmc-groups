@@ -1474,6 +1474,12 @@
 					"name": {
 						"type": "string"
 					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string"
+					},
 					"groupName": {
 						"type": "string",
 						"nullable": true,
@@ -1483,6 +1489,8 @@
 				"required": [
 					"id",
 					"name",
+					"city",
+					"state",
 					"groupName"
 				]
 			},
@@ -1566,6 +1574,13 @@
 					"name": {
 						"type": "string"
 					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"description": "Two capital letters"
+					},
 					"timeZone": {
 						"type": "string",
 						"enum": [
@@ -1593,6 +1608,8 @@
 				},
 				"required": [
 					"name",
+					"city",
+					"state",
 					"timeZone",
 					"tees",
 					"groupId"
@@ -1603,6 +1620,13 @@
 				"properties": {
 					"name": {
 						"type": "string"
+					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"description": "Two capital letters"
 					},
 					"timeZone": {
 						"type": "string",
@@ -1632,21 +1656,18 @@
 						"nullable": true,
 						"description": "As in CourseSummaryDto"
 					},
-					"abandoned": {
-						"type": "boolean",
-						"description": "Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it"
-					},
 					"version": {
 						"type": "number"
 					}
 				},
 				"required": [
 					"name",
+					"city",
+					"state",
 					"timeZone",
 					"tees",
 					"id",
 					"groupName",
-					"abandoned",
 					"version"
 				]
 			},
@@ -1655,6 +1676,13 @@
 				"properties": {
 					"name": {
 						"type": "string"
+					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"description": "Two capital letters"
 					},
 					"timeZone": {
 						"type": "string",
@@ -1683,6 +1711,8 @@
 				},
 				"required": [
 					"name",
+					"city",
+					"state",
 					"timeZone",
 					"tees",
 					"version"
