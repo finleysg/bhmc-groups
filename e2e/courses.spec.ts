@@ -133,8 +133,8 @@ test("a player adds a course, and another group copies it but can't change it", 
 
 	// Another copy in the same group needs its own name.
 	await sam.getByRole("link", { name: "Copy" }).click()
-	await expect(sam.getByLabel("Course name")).toHaveValue("")
-	await sam.getByLabel("Course name").fill(courseName)
+	await expect(sam.getByText("needs a different name")).toBeVisible()
+	await expect(sam.getByLabel("Course name")).toHaveValue(courseName)
 	await sam.getByRole("button", { name: "Save course" }).click()
 	await expect(sam.getByRole("alert")).toContainText("already has a course with that name")
 	await sam.getByLabel("Course name").fill(`${courseName} East`)
@@ -154,4 +154,49 @@ test("the course form fits the screen with the largest text", async ({ page }) =
 	await page.goto("/courses/new")
 	await expect(page.getByRole("group", { name: "Hole 18" })).toBeVisible()
 	expect(await page.locator("html").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test("a copy needs a new name only in the group that has the original", async ({ page }) => {
+	const [crew, other] = [unique("Crew"), unique("Other")]
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, crew)
+	await page.goto("/")
+	await createGroup(page, other)
+	// Also without a city and state, like a course from before those were asked for.
+	const course = { id: "old", name: "Pines", city: "", state: "", groupName: crew }
+	const ratingSets = [
+		{
+			name: "Men",
+			courseRating: 70.1,
+			slope: 128,
+			holes: PARS.map((par, i) => ({ par, strokeIndex: HANDICAPS[i] })),
+		},
+	]
+	await page.route("**/api/courses", (route) => route.fulfill({ json: [course] }))
+	await page.route("**/api/courses/old", (route) =>
+		route.fulfill({
+			json: {
+				...course,
+				timeZone: "America/Chicago",
+				version: 1,
+				tees: [{ name: "White", ratingSets }],
+			},
+		}),
+	)
+
+	await openCourses(page)
+	const link = page.getByRole("link", { name: "Pines" })
+	await expect(link).toHaveText(`PinesAdded by ${crew}`)
+	await link.click()
+	await expect(page.getByText(/^Central time\./)).toBeVisible()
+
+	await page.getByRole("link", { name: "Copy" }).click()
+	const hint = page.getByText("needs a different name")
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
+	await expect(hint).toBeHidden()
+	await page.getByLabel("Group", { exact: true }).selectOption(crew)
+	await expect(hint).toBeVisible()
+	await page.getByLabel("Group", { exact: true }).selectOption(other)
+	await expect(hint).toBeHidden()
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
 })

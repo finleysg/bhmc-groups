@@ -164,9 +164,7 @@ function CourseForm({
 	groups?: GroupSummary[]
 }) {
 	const navigate = useNavigate()
-	// The player's group already has this one, so a copy in the same group needs another name.
-	const copiesOwn = !!groups && !!course?.groupName
-	const [name, setName] = useState(copiesOwn ? "" : (course?.name ?? ""))
+	const [name, setName] = useState(course?.name ?? "")
 	const [city, setCity] = useState(course?.city ?? "")
 	const [state, setState] = useState(course?.state ?? "")
 	const [timeZone, setTimeZone] = useState(
@@ -181,6 +179,9 @@ function CourseForm({
 
 	const knownZone = timeZone in TIME_ZONES ? (timeZone as Course["timeZone"]) : undefined
 
+	// Names only have to differ within a group. Open groups all have different names themselves.
+	const target = groups?.find(({ id }) => id === groupId)
+	const copiesIntoSameGroup = !!target && target.name === course?.groupName
 	const validState = /^[A-Z]{2}$/.test(state)
 
 	async function save(event: SubmitEvent<HTMLFormElement>) {
@@ -232,7 +233,8 @@ function CourseForm({
 						id="course-name"
 						label="Course name"
 						hint={
-							copiesOwn && `A copy in the same group needs a different name from "${course.name}".`
+							copiesIntoSameGroup &&
+							`A copy in the same group needs a different name from "${course.name}".`
 						}
 						maxLength={60}
 						autoComplete="off"
