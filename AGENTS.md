@@ -35,4 +35,5 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 - The outside course directory (golfcourseapi.com) allows 35 requests a day, so reach it only through `DirectoryService`, which looks in `directory_courses` first and counts each request. Its key is `GOLF_COURSE_API_KEY`, in `apps/api/.env.local`. Tests never call it. Its terms don't allow publishing its data, so keep real responses in `samples/`, which git ignores.
 - Endpoints need a session unless marked `@Public()`.
 - The session cookie needs HTTPS or `localhost`. Safari refuses it on `localhost`, so use another browser there.
+- Pushing a tag such as `v2027.01.01.01` deploys to production. See `docs/deployment.md`.
 - All testing is in local Docker. `docs/phone-testing.md` covers testing on real phones. The `/trial` page is temporary.

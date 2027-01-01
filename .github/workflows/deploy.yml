@@ -1,0 +1,55 @@
+name: Deploy
+run-name: "Deploy ${{ github.ref_name }}"
+
+# See docs/deployment.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          pull: true
+          push: true
+          tags: ${{ env.IMAGE }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The CLI, as in finleysg/bhmc-admin, because CapRover's own action builds an image first.
+      - name: Deploy to CapRover
+        env:
+          CAPROVER_APP_TOKEN: ${{ secrets.CAPROVER_APP_TOKEN }}
+        run: >-
+          npx -y caprover@2.4.4 deploy
+          --caproverUrl "${{ vars.CAPROVER_URL }}"
+          --caproverApp "${{ vars.CAPROVER_APP }}"
+          --imageName "$IMAGE"
