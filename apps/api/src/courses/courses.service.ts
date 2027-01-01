@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import {
+	BadRequestException,
 	ConflictException,
 	ForbiddenException,
 	Injectable,
@@ -9,7 +10,15 @@ import {
 import { and, asc, eq, isNull, sql } from "drizzle-orm"
 
 import { DatabaseService, isDuplicate, type Transaction } from "../database/database.service.js"
-import { courses, groups, holes, memberships, ratingSets, tees } from "../database/schema.js"
+import {
+	courses,
+	directoryCourses,
+	groups,
+	holes,
+	memberships,
+	ratingSets,
+	tees,
+} from "../database/schema.js"
 import { groupNotFound, isMember } from "../groups/groups.service.js"
 import type {
 	CourseDto,
@@ -86,12 +95,19 @@ export class CoursesService {
 
 	async create(userId: string, course: CreateCourseDto): Promise<CourseDto> {
 		const id = randomUUID()
-		const { groupId, name, city, state, timeZone } = course
+		const { groupId, name, city, state, timeZone, directoryId } = course
 		await this.change(async (tx) => {
 			if (!(await isMember(tx, groupId, userId))) throw groupNotFound()
+			if (directoryId) {
+				const [known] = await tx
+					.select({ id: directoryCourses.id })
+					.from(directoryCourses)
+					.where(eq(directoryCourses.id, directoryId))
+				if (!known) throw new BadRequestException("That course isn't in the directory.")
+			}
 			await tx
 				.insert(courses)
-				.values({ id, groupId, name, city, state, timeZone, createdAt: new Date() })
+				.values({ id, groupId, name, city, state, timeZone, directoryId, createdAt: new Date() })
 			await insertTees(tx, id, course.tees)
 		})
 		return this.read(id, userId)

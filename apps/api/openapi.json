@@ -1170,6 +1170,175 @@
 					"Courses"
 				]
 			}
+		},
+		"/api/course-directory": {
+			"get": {
+				"operationId": "DirectoryController_search",
+				"parameters": [
+					{
+						"name": "query",
+						"required": true,
+						"in": "query",
+						"description": "Part of the name of the club, course, or city",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "more",
+						"required": false,
+						"in": "query",
+						"description": "Whether to ask the outside directory even if saved courses match",
+						"schema": {
+							"type": "boolean"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DirectorySearchDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Directory"
+				]
+			}
+		},
+		"/api/course-directory/{directoryId}": {
+			"get": {
+				"operationId": "DirectoryController_open",
+				"parameters": [
+					{
+						"name": "directoryId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "updatedAt",
+						"required": true,
+						"in": "query",
+						"description": "From the search result. Tells whether the saved course is current",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DirectoryCourseDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Directory"
+				]
+			}
 		}
 	},
 	"info": {
@@ -1604,6 +1773,10 @@
 					"groupId": {
 						"type": "string",
 						"description": "The group whose members can change the course"
+					},
+					"directoryId": {
+						"type": "string",
+						"description": "The course in the directory that this one was filled in from"
 					}
 				},
 				"required": [
@@ -1716,6 +1889,157 @@
 					"timeZone",
 					"tees",
 					"version"
+				]
+			},
+			"DirectorySummaryDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"description": "The club's name, then the course's if it is different"
+					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"description": "As the directory has it, so not always two letters"
+					},
+					"updatedAt": {
+						"type": "string",
+						"description": "When the directory last changed the course, as an ISO 8601 time"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"city",
+					"state",
+					"updatedAt"
+				]
+			},
+			"DirectorySearchDto": {
+				"type": "object",
+				"properties": {
+					"courses": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DirectorySummaryDto"
+						}
+					},
+					"hasMore": {
+						"type": "boolean",
+						"description": "Whether searching again with `more` could find others"
+					}
+				},
+				"required": [
+					"courses",
+					"hasMore"
+				]
+			},
+			"DirectoryHoleDto": {
+				"type": "object",
+				"properties": {
+					"par": {
+						"type": "number",
+						"nullable": true
+					},
+					"strokeIndex": {
+						"type": "number",
+						"nullable": true
+					}
+				},
+				"required": [
+					"par",
+					"strokeIndex"
+				]
+			},
+			"DirectoryRatingSetDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"courseRating": {
+						"type": "number",
+						"nullable": true
+					},
+					"slope": {
+						"type": "number",
+						"nullable": true
+					},
+					"holes": {
+						"description": "Always 18",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DirectoryHoleDto"
+						}
+					}
+				},
+				"required": [
+					"name",
+					"courseRating",
+					"slope",
+					"holes"
+				]
+			},
+			"DirectoryTeeDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"ratingSets": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DirectoryRatingSetDto"
+						}
+					}
+				},
+				"required": [
+					"name",
+					"ratingSets"
+				]
+			},
+			"DirectoryCourseDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"description": "The club's name, then the course's if it is different"
+					},
+					"city": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"description": "As the directory has it, so not always two letters"
+					},
+					"updatedAt": {
+						"type": "string",
+						"description": "When the directory last changed the course, as an ISO 8601 time"
+					},
+					"tees": {
+						"description": "Only tees with 18 holes, longest first",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DirectoryTeeDto"
+						}
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"city",
+					"state",
+					"updatedAt",
+					"tees"
 				]
 			}
 		}

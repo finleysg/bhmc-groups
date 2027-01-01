@@ -5,9 +5,9 @@
 	"scripts": {
 		"dev": "pnpm run \"/^dev:/\"",
 		"dev:build": "tsc --project tsconfig.build.json --watch --preserveWatchOutput",
-		"dev:serve": "node --env-file=.env.development --watch dist/main.js",
+		"dev:serve": "node --env-file=.env.development --env-file-if-exists=.env.local --watch dist/main.js",
 		"build": "tsc --project tsconfig.build.json",
-		"start": "node --env-file=.env.development dist/main.js",
+		"start": "node --env-file=.env.development --env-file-if-exists=.env.local dist/main.js",
 		"openapi": "node dist/openapi.js",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "node --env-file=.env.development dist/database/migrate.js",

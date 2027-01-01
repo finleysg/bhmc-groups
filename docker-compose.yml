@@ -26,6 +26,10 @@ services:
   app:
     profiles: [phone]
     build: .
+    # For GOLF_COURSE_API_KEY. See apps/api/.env.development.
+    env_file:
+      - path: apps/api/.env.local
+        required: false
     environment:
       DATABASE_URL: mysql://root:groups@mysql:3306/groups
       AUTH_SECRET: local-development-only

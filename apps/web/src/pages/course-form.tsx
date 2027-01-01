@@ -1,6 +1,6 @@
-import { type ReactNode, type SubmitEvent, useState } from "react"
+import { type ReactNode, type SubmitEvent, useCallback, useState } from "react"
 import { flushSync } from "react-dom"
-import { Link, useNavigate } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Field } from "@/components/field"
 import { FormError } from "@/components/form-message"
@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { api, type Course, errorMessage, type GroupSummary } from "@/lib/api"
+import { api, type Course, type DirectoryCourse, errorMessage, type GroupSummary } from "@/lib/api"
 import {
 	formatPar,
+	holesError as findHolesError,
 	parseCourseRating,
 	parseSlope,
 	parseStrokeIndex,
-	strokeIndexError,
 	TIME_ZONES,
+	timeZoneOf,
 } from "@/lib/course-format"
 import { useRequest } from "@/lib/use-request"
 
@@ -32,7 +33,7 @@ interface RatingSetDraft {
 	name: string
 	courseRating: string
 	slope: string
-	holes: { par: number; strokeIndex: string }[]
+	holes: { par: number | null; strokeIndex: string }[]
 }
 
 interface TeeDraft {
@@ -56,16 +57,19 @@ const newTee = (ratingSets: RatingSetDraft[]): TeeDraft => ({ key: newKey(), nam
 
 const blankHoles = () => Array.from({ length: 18 }, () => ({ par: 4, strokeIndex: "" }))
 
-const toDrafts = (course: Course): TeeDraft[] =>
-	course.tees.map((tee) => ({
+const toDrafts = ({ tees }: Course | DirectoryCourse): TeeDraft[] =>
+	tees.map((tee) => ({
 		key: newKey(),
 		name: tee.name,
 		ratingSets: tee.ratingSets.map((set) => ({
 			key: newKey(),
 			name: set.name,
-			courseRating: set.courseRating.toFixed(1),
-			slope: String(set.slope),
-			holes: set.holes.map(({ par, strokeIndex }) => ({ par, strokeIndex: String(strokeIndex) })),
+			courseRating: set.courseRating?.toFixed(1) ?? "",
+			slope: String(set.slope ?? ""),
+			holes: set.holes.map(({ par, strokeIndex }) => ({
+				par,
+				strokeIndex: String(strokeIndex ?? ""),
+			})),
 		})),
 	}))
 
@@ -79,14 +83,14 @@ function toTees(drafts: TeeDraft[]): Course["tees"] | undefined {
 			const courseRating = parseCourseRating(set.courseRating)
 			const slope = parseSlope(set.slope)
 			const holes = set.holes.map(({ par, strokeIndex }) => ({
-				par,
+				par: par!,
 				strokeIndex: parseStrokeIndex(strokeIndex)!,
 			}))
 			if (
 				nameError(set, tee.ratingSets) ||
 				courseRating === undefined ||
 				slope === undefined ||
-				strokeIndexError(set.holes.map(({ strokeIndex }) => strokeIndex))
+				findHolesError(set.holes)
 			) {
 				return undefined
 			}
@@ -111,10 +115,54 @@ const replace = <T,>(all: T[], old: T, item: T) =>
 	all.map((other) => (other === old ? item : other))
 const without = <T,>(all: T[], item: T) => all.filter((other) => other !== item)
 
+/** Ratings on other tees for the same players, such as Men, whose holes are different. */
+function otherHoles(tees: TeeDraft[], { name, holes }: RatingSetDraft): RatingSetDraft[] {
+	const normalize = (name: string) => name.trim().toLowerCase()
+	if (!normalize(name)) return []
+	return tees
+		.flatMap(({ ratingSets }) => ratingSets)
+		.filter(
+			(other) =>
+				normalize(other.name) === normalize(name) &&
+				JSON.stringify(other.holes) !== JSON.stringify(holes),
+		)
+}
+
+/** Most tees share their holes, so a correction can be made once. */
+function copyHoles(tees: TeeDraft[], set: RatingSetDraft): TeeDraft[] {
+	const others = otherHoles(tees, set)
+	return tees.map((tee) => ({
+		...tee,
+		ratingSets: tee.ratingSets.map((other) =>
+			others.includes(other) ? { ...other, holes: set.holes } : other,
+		),
+	}))
+}
+
 const loadGroups = () => api.GET("/api/groups")
 
-export function NewCoursePage() {
+/** For a course that isn't in the directory. */
+export function ManualCoursePage() {
 	return <NewCourse title="Add a course" />
+}
+
+/** Starts from a course in the directory. */
+export function ImportCoursePage() {
+	const { directoryId } = useParams() as { directoryId: string }
+	const [params] = useSearchParams()
+	const updatedAt = params.get("updatedAt") ?? ""
+	const load = useCallback(
+		() =>
+			api.GET("/api/course-directory/{directoryId}", {
+				params: { path: { directoryId }, query: { updatedAt } },
+			}),
+		[directoryId, updatedAt],
+	)
+	return (
+		<Loader load={load}>
+			{(course) => <NewCourse title={`Add ${course.name}`} imported={course} />}
+		</Loader>
+	)
 }
 
 export function CopyCoursePage() {
@@ -125,12 +173,20 @@ export function CopyCoursePage() {
 	)
 }
 
-function NewCourse({ title, original }: { title: string; original?: Course }) {
+function NewCourse({
+	title,
+	original,
+	imported,
+}: {
+	title: string
+	original?: Course
+	imported?: DirectoryCourse
+}) {
 	return (
 		<Loader load={loadGroups}>
 			{(groups) =>
 				groups.length > 0 ? (
-					<CourseForm title={title} course={original} groups={groups} />
+					<CourseForm title={title} course={original} imported={imported} groups={groups} />
 				) : (
 					<p>
 						A course belongs to a group, so first{" "}
@@ -153,28 +209,38 @@ export function EditCoursePage() {
 	)
 }
 
-/** With `groups`, this adds a new course to one of them, starting from `course` if there is one. */
+/**
+ * With `groups`, this adds a new course to one of them, starting from `course` or `imported` if there
+ * is one.
+ */
 function CourseForm({
 	title,
 	course,
+	imported,
 	groups,
 }: {
 	title: string
 	course?: Course
+	imported?: DirectoryCourse
 	groups?: GroupSummary[]
 }) {
 	const navigate = useNavigate()
+	const start = course ?? imported
 	// The player's group already has this one, so a copy in the same group needs another name.
 	const copiesOwn = !!groups && !!course?.groupName
-	const [name, setName] = useState(copiesOwn ? "" : (course?.name ?? ""))
-	const [city, setCity] = useState(course?.city ?? "")
-	const [state, setState] = useState(course?.state ?? "")
+	const [name, setName] = useState(copiesOwn ? "" : (start?.name.slice(0, 60) ?? ""))
+	const [city, setCity] = useState(start?.city ?? "")
+	const [state, setState] = useState(start?.state ?? "")
 	const [timeZone, setTimeZone] = useState(
-		() => course?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+		() =>
+			course?.timeZone ??
+			(imported
+				? (timeZoneOf(imported.state) ?? "")
+				: Intl.DateTimeFormat().resolvedOptions().timeZone),
 	)
 	const [groupId, setGroupId] = useState(groups?.length === 1 ? groups[0].id : "")
 	const [tees, setTees] = useState(() =>
-		course ? toDrafts(course) : [newTee([newRatingSet("Men", blankHoles())])],
+		start?.tees.length ? toDrafts(start) : [newTee([newRatingSet("Men", blankHoles())])],
 	)
 	const [showErrors, setShowErrors] = useState(false)
 	const { busy, error, run } = useRequest()
@@ -203,7 +269,9 @@ function CourseForm({
 		await run(async () => {
 			const body = { name, city, state, timeZone: knownZone, tees: definition }
 			const { data, error } = groups
-				? await api.POST("/api/courses", { body: { ...body, groupId } })
+				? await api.POST("/api/courses", {
+						body: { ...body, groupId, directoryId: imported?.id },
+					})
 				: await api.PUT("/api/courses/{courseId}", {
 						params: { path: { courseId: course!.id } },
 						body: { ...body, version: course!.version },
@@ -226,6 +294,13 @@ function CourseForm({
 			onSubmit={(event) => void save(event)}
 		>
 			<h1 className="text-2xl font-bold break-words text-primary">{title}</h1>
+			{imported && (
+				<p className="border-l-4 border-primary pl-3 text-sm">
+					From the course directory, last updated{" "}
+					{new Date(imported.updatedAt).toLocaleDateString(undefined, { dateStyle: "long" })}. It
+					can be out of date, so check it against the scorecard. Your group gets its own copy.
+				</p>
+			)}
 			<Card>
 				<CardContent className="flex flex-col gap-4">
 					<Field
@@ -300,10 +375,12 @@ function CourseForm({
 					title={tee.name.trim() || `Tee ${i + 1}`}
 					tee={tee}
 					// Only what was just added needs its holes checked against the scorecard.
-					openHoles={!course && i === 0}
+					openHoles={!start?.tees.length && i === 0}
 					nameError={showErrors ? nameError(tee, tees) : undefined}
 					showErrors={showErrors}
 					onChange={(next) => setTees(replace(tees, tee, next))}
+					holesToUpdate={(set) => otherHoles(tees, set).length}
+					onUseHoles={(set) => setTees(copyHoles(tees, set))}
 					onRemove={tees.length > 1 ? () => setTees(without(tees, tee)) : undefined}
 				/>
 			))}
@@ -331,6 +408,8 @@ function TeeCard({
 	openHoles,
 	nameError: teeNameError,
 	showErrors,
+	holesToUpdate,
+	onUseHoles,
 	onChange,
 	onRemove,
 }: {
@@ -339,6 +418,8 @@ function TeeCard({
 	openHoles: boolean
 	nameError?: string
 	showErrors: boolean
+	holesToUpdate: (set: RatingSetDraft) => number
+	onUseHoles: (set: RatingSetDraft) => void
 	onChange: (tee: TeeDraft) => void
 	onRemove?: () => void
 }) {
@@ -365,6 +446,8 @@ function TeeCard({
 						openHoles={openHoles && i === 0}
 						nameError={showErrors ? nameError(set, ratingSets) : undefined}
 						showErrors={showErrors}
+						holesToUpdate={holesToUpdate(set)}
+						onUseHoles={() => onUseHoles(set)}
 						onChange={(next) => setRatingSets(replace(ratingSets, set, next))}
 						onRemove={
 							ratingSets.length > 1 ? () => setRatingSets(without(ratingSets, set)) : undefined
@@ -405,6 +488,8 @@ function RatingSetFields({
 	openHoles,
 	nameError,
 	showErrors,
+	holesToUpdate,
+	onUseHoles,
 	onChange,
 	onRemove,
 }: {
@@ -412,13 +497,14 @@ function RatingSetFields({
 	openHoles: boolean
 	nameError?: string
 	showErrors: boolean
+	/** How many other tees are rated for the same players but have different holes. */
+	holesToUpdate: number
+	onUseHoles: () => void
 	onChange: (set: RatingSetDraft) => void
 	onRemove?: () => void
 }) {
 	const { key, holes } = set
-	const holesError = showErrors
-		? strokeIndexError(holes.map(({ strokeIndex }) => strokeIndex))
-		: undefined
+	const holesError = showErrors ? findHolesError(holes) : undefined
 
 	function setHole(index: number, change: Partial<(typeof holes)[number]>) {
 		onChange({
@@ -519,6 +605,16 @@ function RatingSetFields({
 						/>
 					</div>
 				))}
+				{holesToUpdate > 0 && (
+					<Button
+						type="button"
+						variant="outline"
+						className="mt-2 h-auto min-h-9 whitespace-normal"
+						onClick={onUseHoles}
+					>
+						Use these holes for every {set.name.trim()} rating
+					</Button>
+				)}
 			</details>
 			{onRemove && (
 				<Button
