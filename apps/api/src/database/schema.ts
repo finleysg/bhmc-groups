@@ -2,10 +2,12 @@ import { sql } from "drizzle-orm"
 import {
 	boolean,
 	char,
+	date,
 	datetime,
 	decimal,
 	index,
 	int,
+	json,
 	mysqlEnum,
 	mysqlTable,
 	primaryKey,
@@ -13,6 +15,8 @@ import {
 	unique,
 	varchar,
 } from "drizzle-orm/mysql-core"
+
+import type { DirectoryTeeDto } from "../directory/directory.dto.js"
 
 // After a change, `pnpm --filter api db:generate` writes the migration.
 
@@ -129,6 +133,37 @@ export const invitations = mysqlTable(
 	],
 )
 
+/**
+ * Courses from the outside course directory, kept so that most searches don't need it. Separate from
+ * the copies that groups make, so a change here never changes a group's course.
+ */
+export const directoryCourses = mysqlTable("directory_courses", {
+	// The directory's own ID.
+	id: char({ length: 8 }).primaryKey(),
+	clubName: varchar("club_name", { length: 150 }).notNull(),
+	courseName: varchar("course_name", { length: 150 }).notNull(),
+	city: varchar({ length: 60 }).notNull(),
+	state: varchar({ length: 60 }).notNull(),
+	// Can have gaps, so it isn't in the tables that groups' courses use.
+	tees: json().$type<DirectoryTeeDto[]>().notNull(),
+	// When the directory last changed it. Only newer data from the directory replaces a row, so a
+	// correction made here should set this to the time of the correction.
+	updatedAt: datetime("updated_at", { fsp: 3 }).notNull(),
+})
+
+/** Requests made to the course directory each day, which its plan limits. */
+export const directoryUsage = mysqlTable(
+	"directory_usage",
+	{
+		// In UTC, as the directory counts them.
+		day: date({ mode: "string" }).notNull(),
+		// A player's ID, or "everyone" for the total.
+		who: varchar({ length: 36 }).notNull(),
+		requests: int().notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.day, table.who] })],
+)
+
 /** Everyone can see every course. Members of the group that added it can change it. */
 export const courses = mysqlTable(
 	"courses",
@@ -144,6 +179,8 @@ export const courses = mysqlTable(
 		state: char({ length: 2 }).notNull(),
 		// An IANA name, such as America/Chicago.
 		timeZone: varchar("time_zone", { length: 40 }).notNull(),
+		// The course in the directory that this started from.
+		directoryId: char("directory_id", { length: 8 }).references(() => directoryCourses.id),
 		// Goes up with each change, so an edit that started from an older one can be refused.
 		version: int().notNull().default(1),
 		createdAt: datetime("created_at", { fsp: 3 }).notNull(),

@@ -119,16 +119,20 @@ export class CodesService {
 			throw new BadRequestException("That code isn't right. Check the newest email.")
 		}
 
-		return db.transaction(async (tx) => {
-			const [consumed] = await tx
-				.update(authChallenges)
-				.set({ consumedAt: new Date() })
-				.where(and(eq(authChallenges.id, id), isNull(authChallenges.consumedAt)))
-			if (consumed.affectedRows === 0) {
-				throw new BadRequestException("That code has been used. Ask for a new one.")
-			}
-			return work(tx, challenge.email)
-		})
+		// Players signing in at the same time can deadlock at the default level. See GroupsService.
+		return db.transaction(
+			async (tx) => {
+				const [consumed] = await tx
+					.update(authChallenges)
+					.set({ consumedAt: new Date() })
+					.where(and(eq(authChallenges.id, id), isNull(authChallenges.consumedAt)))
+				if (consumed.affectedRows === 0) {
+					throw new BadRequestException("That code has been used. Ask for a new one.")
+				}
+				return work(tx, challenge.email)
+			},
+			{ isolationLevel: "read committed" },
+		)
 	}
 
 	// Simultaneous requests can each pass this check. The small connection pool keeps that to a few

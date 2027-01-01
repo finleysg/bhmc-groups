@@ -1,9 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react"
-import { useParams } from "react-router"
+import { Link, useParams } from "react-router"
 
 import { FormError } from "@/components/form-message"
 import { Button } from "@/components/ui/button"
-import { api, type Course, errorMessage, OFFLINE_MESSAGE } from "@/lib/api"
+import { api, type Course, errorMessage, type GroupSummary, OFFLINE_MESSAGE } from "@/lib/api"
 
 type Loaded<T> = { data?: T; failure?: string }
 
@@ -39,6 +39,29 @@ export function Loader<T>({
 			<FormError message={loaded.failure} />
 			<Button onClick={() => void request(load).then(setLoaded)}>Try again</Button>
 		</div>
+	)
+}
+
+const loadGroups = () => api.GET("/api/groups")
+
+/** Loads the player's groups, for pages that are no use without one. */
+export function GroupsLoader({ children }: { children: (groups: GroupSummary[]) => ReactNode }) {
+	return (
+		<Loader load={loadGroups}>
+			{(groups) =>
+				groups.length > 0 ? (
+					children(groups)
+				) : (
+					<p>
+						A course belongs to a group, so first{" "}
+						<Link to="/" className="font-medium text-primary underline">
+							join or create one
+						</Link>
+						.
+					</p>
+				)
+			}
+		</Loader>
 	)
 }
 

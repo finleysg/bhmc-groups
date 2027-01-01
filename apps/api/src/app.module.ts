@@ -8,6 +8,9 @@ import { SessionsService } from "./auth/sessions.service.js"
 import { CoursesController } from "./courses/courses.controller.js"
 import { CoursesService } from "./courses/courses.service.js"
 import { DatabaseService } from "./database/database.service.js"
+import { DirectoryClient } from "./directory/directory.client.js"
+import { DirectoryController } from "./directory/directory.controller.js"
+import { DirectoryService } from "./directory/directory.service.js"
 import { GroupsController, InvitationsController } from "./groups/groups.controller.js"
 import { GroupsService } from "./groups/groups.service.js"
 import { HealthController } from "./health/health.controller.js"
@@ -34,6 +37,7 @@ const validationPipe = new ValidationPipe({
 		GroupsController,
 		InvitationsController,
 		CoursesController,
+		DirectoryController,
 	],
 	providers: [
 		DatabaseService,
@@ -43,6 +47,8 @@ const validationPipe = new ValidationPipe({
 		SessionsService,
 		GroupsService,
 		CoursesService,
+		DirectoryClient,
+		DirectoryService,
 		{ provide: APP_GUARD, useClass: OriginGuard },
 		{ provide: APP_GUARD, useClass: SessionGuard },
 		{ provide: APP_PIPE, useValue: validationPipe },

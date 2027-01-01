@@ -118,6 +118,17 @@ describe("signing in", () => {
 		expect(responses[0].body).toEqual(responses[1].body)
 	})
 
+	test("works for many players at the same time", async () => {
+		// Several rounds, because a deadlock between them is a matter of timing.
+		for (let round = 0; round < 5; round++) {
+			await db.delete(sessions)
+			const codes: [string, string][] = []
+			for (let i = 0; i < 10; i++) codes.push(await getCode(`player${round}-${i}@example.com`))
+			const responses = await Promise.all(codes.map((code) => submitCode(...code)))
+			expect(responses.map(({ status }) => status)).toEqual(codes.map(() => 200))
+		}
+	})
+
 	test("puts the session in a cookie that scripts and other sites can't use", async () => {
 		const response = await submitCode(...(await getCode("pat@example.com")))
 		const cookie = response.get("Set-Cookie")![0]

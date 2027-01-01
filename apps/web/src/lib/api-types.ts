@@ -276,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/course-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DirectoryController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/course-directory/{directoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DirectoryController_open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -397,6 +429,8 @@ export interface components {
             tees: components["schemas"]["TeeDto"][];
             /** @description The group whose members can change the course */
             groupId: string;
+            /** @description The course in the directory that this one was filled in from */
+            directoryId?: string;
         };
         CourseDto: {
             name: string;
@@ -421,6 +455,48 @@ export interface components {
             tees: components["schemas"]["TeeDto"][];
             /** @description The version that the changes were made to */
             version: number;
+        };
+        DirectorySummaryDto: {
+            id: string;
+            /** @description The club's name, then the course's if it is different */
+            name: string;
+            city: string;
+            /** @description As the directory has it, so not always two letters */
+            state: string;
+            /** @description When the directory last changed the course, as an ISO 8601 time */
+            updatedAt: string;
+        };
+        DirectorySearchDto: {
+            courses: components["schemas"]["DirectorySummaryDto"][];
+            /** @description Whether searching again with `more` could find others */
+            hasMore: boolean;
+        };
+        DirectoryHoleDto: {
+            par: number | null;
+            strokeIndex: number | null;
+        };
+        DirectoryRatingSetDto: {
+            name: string;
+            courseRating: number | null;
+            slope: number | null;
+            /** @description Always 18 */
+            holes: components["schemas"]["DirectoryHoleDto"][];
+        };
+        DirectoryTeeDto: {
+            name: string;
+            ratingSets: components["schemas"]["DirectoryRatingSetDto"][];
+        };
+        DirectoryCourseDto: {
+            id: string;
+            /** @description The club's name, then the course's if it is different */
+            name: string;
+            city: string;
+            /** @description As the directory has it, so not always two letters */
+            state: string;
+            /** @description When the directory last changed the course, as an ISO 8601 time */
+            updatedAt: string;
+            /** @description Only tees with 18 holes, longest first */
+            tees: components["schemas"]["DirectoryTeeDto"][];
         };
     };
     responses: never;
@@ -1325,6 +1401,126 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    DirectoryController_search: {
+        parameters: {
+            query: {
+                /** @description Part of the name of the club, course, or city */
+                query: string;
+                /** @description Whether to ask the outside directory even if saved courses match */
+                more?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectorySearchDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    DirectoryController_open: {
+        parameters: {
+            query: {
+                /** @description From the search result. Tells whether the saved course is current */
+                updatedAt: string;
+            };
+            header?: never;
+            path: {
+                directoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCourseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

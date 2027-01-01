@@ -39,6 +39,7 @@ test("a player adds a course, and another group copies it but can't change it", 
 
 	await openCourses(page)
 	await page.getByRole("link", { name: "Add a course" }).click()
+	await page.getByRole("link", { name: "Enter it yourself" }).click()
 	await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago")
 	await page.getByRole("button", { name: "Save course" }).click()
 	await expect(page.getByRole("alert")).toHaveText([
@@ -151,9 +152,106 @@ test("the course form fits the screen with the largest text", async ({ page }) =
 	await createGroup(page, unique("Crew"))
 	await page.getByRole("button", { name: "Text size" }).click()
 	await page.getByRole("menuitemradio", { name: "Largest" }).click()
-	await page.goto("/courses/new")
+	await page.goto("/courses/new/manual")
 	await expect(page.getByRole("group", { name: "Hole 18" })).toBeVisible()
 	expect(await page.locator("html").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test("a player finds a course in the directory and corrects it", async ({ page }) => {
+	// The API tests cover the directory itself. Made-up data, because the real data can't be published.
+	const courseName = unique("Pines")
+	const summary = {
+		name: courseName,
+		city: "Springfield",
+		state: "MN",
+		updatedAt: "2026-11-20T20:53:44.000Z",
+	}
+	const holes = PARS.map((par, i) => ({ par, strokeIndex: i === 17 ? null : HANDICAPS[i] }))
+	const men = (courseRating: number) => ({ name: "Men", courseRating, slope: 128, holes })
+	const searches: string[] = []
+	await page.route("**/api/course-directory**", async (route) => {
+		const { searchParams } = new URL(route.request().url())
+		searches.push(searchParams.get("more") ?? "saved")
+		const more = searchParams.get("more") === "true"
+		const saved = { ...summary, id: "aaaaaaaa", name: "Another Course" }
+		await route.fulfill({
+			json: { courses: [more ? { ...summary, id: "bbbbbbbb" } : saved], hasMore: !more },
+		})
+	})
+	await page.route("**/api/course-directory/bbbbbbbb?*", (route) =>
+		route.fulfill({
+			json: {
+				...summary,
+				id: "bbbbbbbb",
+				tees: [
+					{ name: "Blue", ratingSets: [men(72.3)] },
+					{ name: "White", ratingSets: [men(70.1)] },
+				],
+			},
+		}),
+	)
+
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, unique("Crew"))
+	await openCourses(page)
+	await page.getByRole("link", { name: "Add a course" }).click()
+	await page.getByLabel("Course, club, or city").fill("pines")
+	expect(searches).toEqual([])
+	await page.getByRole("button", { name: "Search" }).click()
+	await expect(page.getByRole("link", { name: "Another Course" })).toBeVisible()
+	await page.getByRole("button", { name: "More" }).click()
+	await page.getByRole("link", { name: courseName }).click()
+	expect(searches).toEqual(["saved", "true"])
+
+	await expect(page.getByText("last updated November 20, 2026")).toBeVisible()
+	await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago")
+	// Going back shows the same results without another request.
+	await page.goBack()
+	await page.getByRole("link", { name: courseName }).click()
+	expect(searches).toHaveLength(2)
+
+	await page.getByRole("button", { name: "Save course" }).click()
+	await expect(page.getByRole("alert")).toHaveText([
+		"Hole 18 needs a handicap from 1 to 18.",
+		"Hole 18 needs a handicap from 1 to 18.",
+	])
+	// Corrected on one tee, then used for the other.
+	const blue = page.getByRole("group", { name: "Blue" })
+	await blue.getByText("Holes: par 72").click()
+	await hole(blue, 18).getByLabel("Handicap").fill("14")
+	await blue.getByRole("button", { name: "Use these holes for every Men rating" }).click()
+	await expect(page.getByRole("alert")).toHaveCount(0)
+
+	// The made-up course isn't in the real central store, so save it without the reference.
+	await page.route("**/api/courses", async (route) => {
+		const body = route.request().postDataJSON() as { directoryId?: string }
+		expect(body.directoryId).toBe("bbbbbbbb")
+		await route.continue({ postData: JSON.stringify({ ...body, directoryId: undefined }) })
+	})
+	await page.getByRole("button", { name: "Save course" }).click()
+	await expect(page.getByRole("region", { name: "White, Men" })).toContainText("Rating 70.1")
+	await expect(page.getByText("Springfield, MN. Central time.")).toBeVisible()
+})
+
+test("a directory course without 18-hole tees says so", async ({ page }) => {
+	await page.route("**/api/course-directory/cccccccc?*", (route) =>
+		route.fulfill({
+			json: {
+				id: "cccccccc",
+				name: "Pines Short Nine",
+				city: "Springfield",
+				state: "MN",
+				updatedAt: "2026-11-20T20:53:44.000Z",
+				tees: [],
+			},
+		}),
+	)
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, unique("Crew"))
+	await page.goto("/courses/new/cccccccc?updatedAt=2026-11-20T20:53:44.000Z")
+	await expect(page.getByText("has no 18-hole tees for this course")).toBeVisible()
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines Short Nine")
+	await expect(page.getByLabel("Tee name")).toHaveValue("")
 })
 
 test("a copy needs a new name only in the group that has the original", async ({ page }) => {
@@ -199,4 +297,23 @@ test("a copy needs a new name only in the group that has the original", async ({
 	await page.getByLabel("Group", { exact: true }).selectOption(other)
 	await expect(hint).toBeHidden()
 	await expect(page.getByLabel("Course name")).toHaveValue("Pines")
+})
+
+test("a player without a group is told before the directory is used", async ({ page }) => {
+	let requests = 0
+	await page.route("**/api/course-directory**", (route) => {
+		requests++
+		return route.abort()
+	})
+	await page.route("**/api/course-directory/**", (route) => {
+		requests++
+		return route.abort()
+	})
+	await newPlayer(page, "Pat Smith")
+	for (const path of ["/courses/new", "/courses/new/bbbbbbbb?updatedAt=2026-11-20T20:53:44.000Z"]) {
+		await page.goto(path)
+		await expect(page.getByText("A course belongs to a group")).toBeVisible()
+		await expect(page.getByRole("button", { name: "Search" })).toHaveCount(0)
+	}
+	expect(requests).toBe(0)
 })

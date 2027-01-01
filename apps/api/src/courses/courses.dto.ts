@@ -7,6 +7,8 @@ import {
 	IsIn,
 	IsInt,
 	IsNumber,
+	IsOptional,
+	IsString,
 	IsUUID,
 	Length,
 	Matches,
@@ -125,6 +127,15 @@ export class CreateCourseDto extends CourseDefinitionDto {
 	@ApiProperty({ description: "The group whose members can change the course" })
 	@IsUUID(undefined, { message: "Choose one of your groups." })
 	groupId!: string
+
+	@ApiProperty({
+		type: String,
+		required: false,
+		description: "The course in the directory that this one was filled in from",
+	})
+	@IsOptional()
+	@IsString()
+	directoryId?: string
 }
 
 export class UpdateCourseDto extends CourseDefinitionDto {
