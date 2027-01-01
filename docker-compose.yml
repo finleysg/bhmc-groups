@@ -19,7 +19,6 @@ services:
   mail:
     image: axllent/mailpit:v1.27
     ports:
-      - "127.0.0.1:21025:1025"
       - "127.0.0.1:28025:8025"
 
   # The production image over HTTPS, for testing on real phones. See docs/phone-testing.md.
@@ -33,9 +32,9 @@ services:
     environment:
       DATABASE_URL: mysql://root:groups@mysql:3306/groups
       AUTH_SECRET: local-development-only
-      MAIL_FROM: BHMC Groups <noreply@localhost>
+      MAIL_FROM: noreply@localhost
       PUBLIC_URL: https://${PHONE_HOST:-localhost}:3402
-      SMTP_URL: smtp://mail:1025
+      MAILPIT_URL: http://mail:8025
       PROXY_HOPS: "1"
     depends_on:
       mysql:
