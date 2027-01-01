@@ -233,3 +233,24 @@ test("a player finds a course in the directory and corrects it", async ({ page }
 	await expect(page.getByRole("region", { name: "White, Men" })).toContainText("Rating 70.1")
 	await expect(page.getByText("Springfield, MN. Central time.")).toBeVisible()
 })
+
+test("a directory course without 18-hole tees says so", async ({ page }) => {
+	await page.route("**/api/course-directory/cccccccc?*", (route) =>
+		route.fulfill({
+			json: {
+				id: "cccccccc",
+				name: "Pines Short Nine",
+				city: "Springfield",
+				state: "MN",
+				updatedAt: "2026-11-20T20:53:44.000Z",
+				tees: [],
+			},
+		}),
+	)
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, unique("Crew"))
+	await page.goto("/courses/new/cccccccc?updatedAt=2026-11-20T20:53:44.000Z")
+	await expect(page.getByText("has no 18-hole tees for this course")).toBeVisible()
+	await expect(page.getByLabel("Course name")).toHaveValue("Pines Short Nine")
+	await expect(page.getByLabel("Tee name")).toHaveValue("")
+})

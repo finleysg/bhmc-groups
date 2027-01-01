@@ -296,9 +296,16 @@ function CourseForm({
 			<h1 className="text-2xl font-bold break-words text-primary">{title}</h1>
 			{imported && (
 				<p className="border-l-4 border-primary pl-3 text-sm">
-					From the course directory, last updated{" "}
-					{new Date(imported.updatedAt).toLocaleDateString(undefined, { dateStyle: "long" })}. It
-					can be out of date, so check it against the scorecard. Your group gets its own copy.
+					{imported.tees.length > 0 ? (
+						<>
+							From the course directory, last updated{" "}
+							{new Date(imported.updatedAt).toLocaleDateString(undefined, { dateStyle: "long" })}.
+							It can be out of date, so check it against the scorecard. Your group gets its own
+							copy.
+						</>
+					) : (
+						"The course directory has no 18-hole tees for this course, and games need 18 holes. If it has them, enter them from the scorecard."
+					)}
 				</p>
 			)}
 			<Card>
