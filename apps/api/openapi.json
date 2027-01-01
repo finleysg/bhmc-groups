@@ -350,6 +350,585 @@
 					"Profile"
 				]
 			}
+		},
+		"/api/groups": {
+			"get": {
+				"operationId": "GroupsController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/GroupSummaryDto"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			},
+			"post": {
+				"operationId": "GroupsController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateGroupDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/groups/{groupId}": {
+			"get": {
+				"operationId": "GroupsController_read",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/groups/{groupId}/leave": {
+			"post": {
+				"operationId": "GroupsController_leave",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/LeaveGroupDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": ""
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/groups/{groupId}/members/{memberId}": {
+			"delete": {
+				"operationId": "GroupsController_removeMember",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "memberId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/groups/{groupId}/invitations": {
+			"post": {
+				"operationId": "GroupsController_invite",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/EmailDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/groups/{groupId}/invitations/{invitationId}": {
+			"delete": {
+				"operationId": "GroupsController_cancelInvitation",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "invitationId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Groups"
+				]
+			}
+		},
+		"/api/invitations": {
+			"get": {
+				"operationId": "InvitationsController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ReceivedInvitationDto"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Invitations"
+				]
+			}
+		},
+		"/api/invitations/{groupId}/accept": {
+			"post": {
+				"operationId": "InvitationsController_accept",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GroupDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Invitations"
+				]
+			}
+		},
+		"/api/invitations/{groupId}/decline": {
+			"post": {
+				"operationId": "InvitationsController_decline",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": ""
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Invitations"
+				]
+			}
 		}
 	},
 	"info": {
@@ -497,6 +1076,152 @@
 					"handicapIndex",
 					"shareEmail",
 					"sharePhone"
+				]
+			},
+			"GroupSummaryDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"memberCount": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"memberCount"
+				]
+			},
+			"CreateGroupDto": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				]
+			},
+			"MemberDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"handicapIndex": {
+						"type": "number",
+						"nullable": true,
+						"description": "A plus handicap is negative"
+					},
+					"email": {
+						"type": "string",
+						"nullable": true,
+						"description": "Null unless the player shares it"
+					},
+					"phone": {
+						"type": "string",
+						"nullable": true,
+						"description": "Ten digits. Null unless the player has one and shares it"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"handicapIndex",
+					"email",
+					"phone"
+				]
+			},
+			"SentInvitationDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"email"
+				]
+			},
+			"GroupDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"creatorId": {
+						"type": "string",
+						"description": "The member who can remove others"
+					},
+					"members": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/MemberDto"
+						}
+					},
+					"sentInvitations": {
+						"description": "Unanswered invitations sent by this player. Other members' are left out, because the people invited haven't agreed to share their addresses",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SentInvitationDto"
+						}
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"creatorId",
+					"members",
+					"sentInvitations"
+				]
+			},
+			"LeaveGroupDto": {
+				"type": "object",
+				"properties": {
+					"successorId": {
+						"type": "string",
+						"nullable": true,
+						"description": "Who takes over. Needed when the creator leaves a group that has other members"
+					}
+				},
+				"required": [
+					"successorId"
+				]
+			},
+			"ReceivedInvitationDto": {
+				"type": "object",
+				"properties": {
+					"groupId": {
+						"type": "string"
+					},
+					"groupName": {
+						"type": "string"
+					},
+					"invitedBy": {
+						"type": "string",
+						"description": "The name of the member who sent it"
+					}
+				},
+				"required": [
+					"groupId",
+					"groupName",
+					"invitedBy"
 				]
 			}
 		}

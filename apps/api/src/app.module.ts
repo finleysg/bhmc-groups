@@ -6,8 +6,11 @@ import { CodesService } from "./auth/codes.service.js"
 import { OriginGuard, SessionGuard } from "./auth/guards.js"
 import { SessionsService } from "./auth/sessions.service.js"
 import { DatabaseService } from "./database/database.service.js"
+import { GroupsController, InvitationsController } from "./groups/groups.controller.js"
+import { GroupsService } from "./groups/groups.service.js"
 import { HealthController } from "./health/health.controller.js"
 import { MailService } from "./mail/mail.service.js"
+import { OutboxService } from "./mail/outbox.service.js"
 import { ProfileController } from "./profile/profile.controller.js"
 
 const validationPipe = new ValidationPipe({
@@ -18,12 +21,20 @@ const validationPipe = new ValidationPipe({
 })
 
 @Module({
-	controllers: [HealthController, AuthController, ProfileController],
+	controllers: [
+		HealthController,
+		AuthController,
+		ProfileController,
+		GroupsController,
+		InvitationsController,
+	],
 	providers: [
 		DatabaseService,
 		MailService,
+		OutboxService,
 		CodesService,
 		SessionsService,
+		GroupsService,
 		{ provide: APP_GUARD, useClass: OriginGuard },
 		{ provide: APP_GUARD, useClass: SessionGuard },
 		{ provide: APP_PIPE, useValue: validationPipe },

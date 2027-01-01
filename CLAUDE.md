@@ -29,6 +29,8 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 - Color token names match bhmc.org and admin.bhmc.org (`finleysg/bhmc-admin`), so components can be copied from there. Only the values in `apps/web/src/global.css` differ.
 - MySQL listens on port 23306 locally. The credentials in `apps/api/.env.development` are for local use only.
 - Local email, including sign-in codes, goes to Mailpit at http://localhost:28025.
+- Email that nobody is waiting for goes through `OutboxService`, in the same transaction as the change it is about. Only sign-in codes are sent directly.
+- Show a player to others only through `toMember()`, which applies their contact-sharing settings. Changes to a group start by locking it (see `GroupsService`).
 - Endpoints need a session unless marked `@Public()`.
 - The session cookie needs HTTPS or `localhost`. Safari refuses it on `localhost`, so use another browser there.
 - There is no staging site. CapRover is for production only, and all testing is in local Docker. `docs/phone-testing.md` covers testing on real phones. The `/trial` page is temporary.

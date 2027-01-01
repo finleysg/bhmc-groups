@@ -7,13 +7,13 @@ import {
 	ApiTooManyRequestsResponse,
 	ApiUnauthorizedResponse,
 } from "@nestjs/swagger"
-import { DrizzleQueryError, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
 import { ChallengeDto, CodeDto, EmailDto } from "../auth/auth.dto.js"
 import { CodesService } from "../auth/codes.service.js"
 import { CurrentSession } from "../auth/guards.js"
 import type { Session } from "../auth/sessions.service.js"
-import { DatabaseService } from "../database/database.service.js"
+import { DatabaseService, isDuplicate } from "../database/database.service.js"
 import { users } from "../database/schema.js"
 import { ErrorDto } from "../error.dto.js"
 import { ProfileDto, toProfile, UpdateProfileDto } from "./profile.dto.js"
@@ -78,9 +78,4 @@ export class ProfileController {
 		})
 		return this.read(session)
 	}
-}
-
-function isDuplicate(error: unknown): boolean {
-	const cause = error instanceof DrizzleQueryError ? error.cause : undefined
-	return cause !== undefined && "code" in cause && cause.code === "ER_DUP_ENTRY"
 }

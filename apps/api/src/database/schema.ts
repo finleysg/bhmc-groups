@@ -5,7 +5,10 @@ import {
 	decimal,
 	index,
 	int,
+	mysqlEnum,
 	mysqlTable,
+	primaryKey,
+	text,
 	varchar,
 } from "drizzle-orm/mysql-core"
 
@@ -59,4 +62,84 @@ export const sessions = mysqlTable(
 		expiresAt: datetime("expires_at", { fsp: 3 }).notNull(),
 	},
 	(table) => [index("sessions_expires_at").on(table.expiresAt)],
+)
+
+export const groups = mysqlTable("groups", {
+	id: char({ length: 36 }).primaryKey(),
+	// MySQL ignores case and accents when it compares names, so "The Crew" and "the crew" can't both
+	// exist.
+	name: varchar({ length: 60 }).notNull().unique(),
+	// Whoever created the group, or the member they chose to take over.
+	creatorId: char("creator_id", { length: 36 })
+		.notNull()
+		.references(() => users.id),
+	createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+	// Set when the last member leaves.
+	archivedAt: datetime("archived_at", { fsp: 3 }),
+})
+
+/** One row per player and group. Joining again reopens it. */
+export const memberships = mysqlTable(
+	"memberships",
+	{
+		groupId: char("group_id", { length: 36 })
+			.notNull()
+			.references(() => groups.id),
+		userId: char("user_id", { length: 36 })
+			.notNull()
+			.references(() => users.id),
+		joinedAt: datetime("joined_at", { fsp: 3 }).notNull(),
+		// Null for a current member.
+		endedAt: datetime("ended_at", { fsp: 3 }),
+	},
+	(table) => [
+		primaryKey({ columns: [table.groupId, table.userId] }),
+		index("memberships_user_id_ended_at").on(table.userId, table.endedAt),
+	],
+)
+
+/** One row per invitation email, so sending it again adds a row and cancels the one before. */
+export const invitations = mysqlTable(
+	"invitations",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		groupId: char("group_id", { length: 36 })
+			.notNull()
+			.references(() => groups.id),
+		// As in users.email. Whoever signs in with this address can accept.
+		email: varchar({ length: 254 }).notNull(),
+		invitedBy: char("invited_by", { length: 36 })
+			.notNull()
+			.references(() => users.id),
+		status: mysqlEnum(["pending", "accepted", "declined", "cancelled"])
+			.notNull()
+			.default("pending"),
+		createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+		expiresAt: datetime("expires_at", { fsp: 3 }).notNull(),
+	},
+	(table) => [
+		index("invitations_group_id_email").on(table.groupId, table.email),
+		index("invitations_email_status").on(table.email, table.status),
+		index("invitations_invited_by_created_at").on(table.invitedBy, table.createdAt),
+	],
+)
+
+/** Email waiting to be sent. Written in the same transaction as the change it is about. */
+export const emailOutbox = mysqlTable(
+	"email_outbox",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		to: varchar({ length: 254 }).notNull(),
+		subject: varchar({ length: 255 }).notNull(),
+		text: text().notNull(),
+		attempts: int().notNull().default(0),
+		createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+		// Null once it is sent or given up on.
+		nextAttemptAt: datetime("next_attempt_at", { fsp: 3 }),
+		sentAt: datetime("sent_at", { fsp: 3 }),
+	},
+	(table) => [
+		index("email_outbox_next_attempt_at").on(table.nextAttemptAt),
+		index("email_outbox_created_at").on(table.createdAt),
+	],
 )

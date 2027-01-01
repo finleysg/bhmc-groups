@@ -10,14 +10,17 @@ test("the page loads and reaches the API and database", async ({ page }) => {
 	await page.goto("/")
 
 	await expect(page).toHaveTitle("BHMC Groups")
-	await expect(page.getByRole("status")).toHaveText("Connected")
+	await expect(page.getByText("You're not in a group yet")).toBeVisible()
 	expect(errors).toEqual([])
 })
 
-test("the page says so when the API is down", async ({ page }) => {
-	await page.route("**/api/health", (route) => route.fulfill({ status: 503, json: {} }))
+test("the page says so when the groups can't be loaded", async ({ page }) => {
+	await page.route("**/api/groups", (route) => route.fulfill({ status: 503, json: {} }))
 	await page.goto("/")
-	await expect(page.getByRole("status")).toHaveText("Not available")
+	await expect(page.getByRole("alert")).toContainText("Something went wrong")
+	await page.unroute("**/api/groups")
+	await page.getByRole("button", { name: "Try again" }).click()
+	await expect(page.getByLabel("Group name")).toBeVisible()
 })
 
 test("navigation is a sidebar on wide screens and a menu on phones", async ({ page, isMobile }) => {
