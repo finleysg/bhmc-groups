@@ -22,5 +22,55 @@ services:
       - "127.0.0.1:21025:1025"
       - "127.0.0.1:28025:8025"
 
+  # The production image over HTTPS, for testing on real phones. See docs/phone-testing.md.
+  app:
+    profiles: [phone]
+    build: .
+    environment:
+      DATABASE_URL: mysql://root:groups@mysql:3306/groups
+      AUTH_SECRET: local-development-only
+      MAIL_FROM: BHMC Groups <noreply@localhost>
+      SMTP_URL: smtp://mail:1025
+      PROXY_HOPS: "1"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mail:
+        condition: service_started
+
+  # Browsers allow offline use only over HTTPS. Caddy makes the certificate itself.
+  https:
+    profiles: [phone]
+    image: caddy:2-alpine
+    ports:
+      - "3402:3402"
+      - "3403:3403"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - https-data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+configs:
+  caddyfile:
+    content: |
+      https://${PHONE_HOST:-localhost}:3402 {
+        tls internal
+        reverse_proxy app:3000
+      }
+      # Only the certificate. Its private key is in the same folder.
+      http://:3403 {
+        handle /root.crt {
+          root * /data/caddy/pki/authorities/local
+          header Content-Type application/x-x509-ca-cert
+          file_server
+        }
+        respond 404
+      }
+
 volumes:
   mysql-data:
+  https-data:

@@ -11,6 +11,8 @@
 		"build": "pnpm --recursive build",
 		"build:api": "pnpm --filter api build",
 		"start": "pnpm --filter api start",
+		"phone": "PHONE_HOST=$(scutil --get LocalHostName).local docker compose --profile phone up --build --detach --wait",
+		"phone:stop": "docker compose --profile phone stop app https",
 		"db:up": "docker compose up --detach --wait",
 		"db:migrate": "pnpm --filter api db:migrate",
 		"generate": "pnpm build:api && pnpm --filter api openapi && pnpm --filter web generate",

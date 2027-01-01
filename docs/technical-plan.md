@@ -451,7 +451,7 @@ Put transactional email behind a provider adapter so the delivery service can ch
 
 Deploy one CapRover app: a container in which NestJS serves both the API and the built website, with a leased MySQL-outbox job loop in the same service. Separate the worker or add API instances only when usage warrants it; before multiple API instances, add shared fan-out for live notifications. Use TLS, secrets held in CapRover's app configuration, a health check, a container memory limit, and bounded database connection pools.
 
-Use isolated staging data and credentials. Confirm the MySQL instance's backup schedule and retention, then perform and document a restore drill before release. Monitor save/sync failures, unresolved conflicts, outbox age, authentication delivery failures, API latency, database saturation, and server memory and disk. Logs carry correlation IDs and redact authentication codes, tokens, and contact details.
+There is no staging site: CapRover hosts production only, and testing uses local Docker. Confirm the MySQL instance's backup schedule and retention, then perform and document a restore drill before release. Monitor save/sync failures, unresolved conflicts, outbox age, authentication delivery failures, API latency, database saturation, and server memory and disk. Logs carry correlation IDs and redact authentication codes, tokens, and contact details.
 
 ### Validation and release milestones
 
@@ -459,7 +459,7 @@ There is no calendar deadline. Internal pilot milestones do not reduce the full 
 
 | Milestone | Deliverable | Exit evidence |
 | --- | --- | --- |
-| 1. Domain contract and foundation | Versioned format schemas, fixtures, monorepo, migrations, local/staging API, email provider, authentication | Confirmed rules encoded in reference fixtures; builds and MySQL migrations reproducible |
+| 1. Domain contract and foundation | Versioned format schemas, fixtures, monorepo, migrations, local API, email provider, authentication | Confirmed rules encoded in reference fixtures; builds and MySQL migrations reproducible |
 | 2. Groups, courses, and registration | Invitation lifecycle, privacy, course snapshots, games, RSVP with notes, capacity and waitlist | Cross-group access tests and simultaneous last-place signup test pass |
 | 3. Complete offline round | Sunlight-readable scoring, durable queue, team/card identity, sync and conflicts | Airplane-mode full round survives restart in iPhone Safari, an iPhone home-screen app, and Android Chrome; duplicate and competing uploads reconcile correctly; scoring is readable outdoors in direct sun |
 | 4. All formats and money calculations | Every matrix entry, allowances, snake/blind, side games, ties and payouts | Independent reference rounds and money-conservation checks pass for every format |
