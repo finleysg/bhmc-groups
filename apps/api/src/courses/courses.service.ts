@@ -6,7 +6,7 @@ import {
 	Injectable,
 	NotFoundException,
 } from "@nestjs/common"
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm"
 
 import { DatabaseService, isDuplicate, type Transaction } from "../database/database.service.js"
 import { courses, groups, holes, memberships, ratingSets, tees } from "../database/schema.js"
@@ -58,11 +58,16 @@ export class CoursesService {
 			courseTees.at(-1)!.ratingSets.at(-1)!.holes.push({ par, strokeIndex })
 		}
 		const [{ course, groupName }] = rows
+		const [group] = await this.database.db
+			.select({ archivedAt: groups.archivedAt })
+			.from(groups)
+			.where(eq(groups.id, course.groupId))
 		return {
 			id: course.id,
 			name: course.name,
 			timeZone: course.timeZone as TimeZone,
 			groupName,
+			abandoned: group.archivedAt !== null,
 			version: course.version,
 			tees: courseTees,
 		}
@@ -73,6 +78,7 @@ export class CoursesService {
 		const { groupId, name, timeZone } = course
 		await this.change(async (tx) => {
 			if (!(await isMember(tx, groupId, userId))) throw groupNotFound()
+			await removeAbandoned(tx, name)
 			await tx.insert(courses).values({ id, groupId, name, timeZone, createdAt: new Date() })
 			await insertTees(tx, id, course.tees)
 		})
@@ -98,6 +104,7 @@ export class CoursesService {
 					"Someone else changed this course while you were editing it. Open it again to see their changes.",
 				)
 			}
+			await removeAbandoned(tx, name)
 			await tx
 				.update(courses)
 				.set({ name, timeZone, version: version + 1 })
@@ -129,6 +136,19 @@ const isOwner = (userId: string) =>
 		eq(memberships.userId, userId),
 		isNull(memberships.endedAt),
 	)
+
+/**
+ * Makes way for a course with this name if the one that has it belongs to a closed group. Otherwise
+ * nobody could ever correct that course or use its name. Closed groups never open again.
+ */
+async function removeAbandoned(tx: Transaction, name: string): Promise<void> {
+	const [abandoned] = await tx
+		.select({ id: courses.id })
+		.from(courses)
+		.innerJoin(groups, eq(groups.id, courses.groupId))
+		.where(and(eq(courses.name, name), isNotNull(groups.archivedAt)))
+	if (abandoned) await tx.delete(courses).where(eq(courses.id, abandoned.id))
+}
 
 async function insertTees(tx: Transaction, courseId: string, courseTees: TeeDto[]): Promise<void> {
 	const teeRows = courseTees.map(({ name, ratingSets }, position) => ({

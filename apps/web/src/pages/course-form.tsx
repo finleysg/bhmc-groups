@@ -164,8 +164,9 @@ function CourseForm({
 	groups?: GroupSummary[]
 }) {
 	const navigate = useNavigate()
-	// A copy needs a name of its own.
-	const [name, setName] = useState(groups ? "" : course!.name)
+	// A copy needs a name of its own, unless it replaces a course whose group has closed.
+	const needsNewName = !course || (groups && !course.abandoned)
+	const [name, setName] = useState(needsNewName ? "" : course.name)
 	const [timeZone, setTimeZone] = useState(
 		() => course?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
 	)
@@ -219,7 +220,13 @@ function CourseForm({
 					<Field
 						id="course-name"
 						label="Course name"
-						hint={groups && course && `Choose a different name from "${course.name}".`}
+						hint={
+							groups &&
+							course &&
+							(course.abandoned
+								? "Keep this name to replace the original."
+								: `Choose a different name from "${course.name}".`)
+						}
 						maxLength={60}
 						autoComplete="off"
 						value={name}

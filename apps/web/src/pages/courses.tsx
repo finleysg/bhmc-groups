@@ -55,7 +55,9 @@ function CourseDetails({ course }: { course: Course }) {
 				{TIME_ZONES[course.timeZone]} time.{" "}
 				{course.groupName
 					? `Members of ${course.groupName} can change this course.`
-					: "Another group added this course. To change it, make a copy for your group."}
+					: course.abandoned
+						? "The group that added this course has closed. To change it, make a copy with the same name, which replaces it."
+						: "Another group added this course. To change it, make a copy for your group."}
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{course.groupName && (

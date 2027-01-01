@@ -132,6 +132,48 @@ test("a player adds a course, and another group copies it but can't change it", 
 	await samContext.close()
 })
 
+test("a copy replaces a course whose group has closed", async ({ page }) => {
+	const courseName = unique("Pines")
+	await newPlayer(page, "Pat Smith")
+	await createGroup(page, unique("Crew"))
+	const courseId = await page.evaluate(
+		async ({ name, holes, groupId }) => {
+			const ratingSets = [{ name: "Men", courseRating: 70.1, slope: 128, holes }]
+			const response = await fetch("/api/courses", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					name,
+					groupId,
+					timeZone: "America/Chicago",
+					tees: [{ name: "White", ratingSets }],
+				}),
+			})
+			return ((await response.json()) as { id: string }).id
+		},
+		{
+			name: courseName,
+			holes: PARS.map((par, i) => ({ par, strokeIndex: HANDICAPS[i] })),
+			groupId: page.url().split("/").at(-1)!,
+		},
+	)
+	page.once("dialog", (dialog) => void dialog.accept())
+	await page.getByRole("button", { name: "Leave group" }).click()
+	await expect(page.getByText("You're not in a group yet")).toBeVisible()
+	await createGroup(page, unique("Crew"))
+
+	await page.goto(`/courses/${courseId}`)
+	await expect(page.getByText("The group that added this course has closed.")).toBeVisible()
+	await page.getByRole("link", { name: "Copy" }).click()
+	await expect(page.getByLabel("Course name")).toHaveValue(courseName)
+	await page.getByLabel("Slope").fill("130")
+	await page.getByRole("button", { name: "Save course" }).click()
+	await expect(page.getByRole("link", { name: "Edit" })).toBeVisible()
+	await expect(page.getByText("Slope 130")).toBeVisible()
+	await openCourses(page)
+	await expect(page.getByRole("link", { name: courseName })).toHaveCount(1)
+})
+
 test("the course form fits the screen with the largest text", async ({ page }) => {
 	await newPlayer(page, "Pat Smith")
 	await createGroup(page, unique("Crew"))

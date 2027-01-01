@@ -124,6 +124,7 @@ describe("adding a course", () => {
 			name: "Bunker Hills",
 			timeZone: "America/Chicago",
 			groupName: "Tuesday Crew",
+			abandoned: false,
 			version: 1,
 			tees: course.tees,
 		})
@@ -267,6 +268,42 @@ describe("who can see and change a course", () => {
 			.where(and(eq(memberships.groupId, groupId), eq(memberships.userId, sam.id)))
 		await call(sam, "put", `/courses/${course.id}`, { ...change, version: 2 }).expect(403)
 		expect((await read(sam, course.id)).groupName).toBeNull()
+	})
+})
+
+describe("a course whose group has closed", () => {
+	async function abandon(player: Player): Promise<CourseDto> {
+		const groupId = await newGroup("Tuesday Crew", player)
+		const course = await create(player, definition(groupId))
+		await call(player, "post", `/groups/${groupId}/leave`, { successorId: null }).expect(204)
+		return course
+	}
+
+	test("stays readable until one of two simultaneous copies replaces it", async () => {
+		const pat = await newPlayer("Pat")
+		const sam = await newPlayer("Sam")
+		const course = await abandon(pat)
+		expect(await read(sam, course.id)).toEqual({ ...course, groupName: null, abandoned: true })
+		await call(pat, "put", `/courses/${course.id}`, course).expect(403)
+
+		const groupIds = [await newGroup("Crew 1", pat), await newGroup("Crew 2", sam)]
+		const responses = await Promise.all(
+			[pat, sam].map((player, i) =>
+				call(player, "post", "/courses", { ...course, groupId: groupIds[i], name: "bunker hills" }),
+			),
+		)
+		expect(responses.map(({ status }) => status).sort()).toEqual([201, 409])
+		const rows = await db.select().from(courses)
+		expect(rows.map(({ name }) => name)).toEqual(["bunker hills"])
+		await call(sam, "get", `/courses/${course.id}`).expect(404)
+	})
+
+	test("gives its name to a course that is renamed", async () => {
+		const pat = await newPlayer("Pat")
+		const { name } = await abandon(pat)
+		const other = await create(pat, definition(await newGroup("Sunday Crew", pat), "Alpine"))
+		await call(pat, "put", `/courses/${other.id}`, { ...other, name }).expect(200)
+		expect(await db.select().from(courses)).toHaveLength(1)
 	})
 })
 

@@ -1632,6 +1632,10 @@
 						"nullable": true,
 						"description": "As in CourseSummaryDto"
 					},
+					"abandoned": {
+						"type": "boolean",
+						"description": "Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it"
+					},
 					"version": {
 						"type": "number"
 					}
@@ -1642,6 +1646,7 @@
 					"tees",
 					"id",
 					"groupName",
+					"abandoned",
 					"version"
 				]
 			},

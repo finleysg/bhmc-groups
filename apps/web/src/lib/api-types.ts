@@ -401,6 +401,8 @@ export interface components {
             id: string;
             /** @description As in CourseSummaryDto */
             groupName: string | null;
+            /** @description Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it */
+            abandoned: boolean;
             version: number;
         };
         UpdateCourseDto: {

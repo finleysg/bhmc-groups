@@ -146,6 +146,12 @@ export class CourseDto extends CourseDefinitionDto {
 	@ApiProperty({ type: String, nullable: true, description: "As in CourseSummaryDto" })
 	groupName!: string | null
 
+	@ApiProperty({
+		description:
+			"Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it",
+	})
+	abandoned!: boolean
+
 	@ApiProperty()
 	version!: number
 }
