@@ -36,6 +36,7 @@ test("a round entered without a connection is still there after reopening", asyn
 
 	await reopened.getByRole("button", { name: "Hole 6, X" }).click()
 	await reopened.getByRole("button", { name: "Clear" }).click()
+	await expect(reopened.getByRole("status")).toContainText("17 of 18 holes")
 	await reopened.reload()
 	await expect(reopened.getByRole("status")).toContainText("17 of 18 holes")
 	await expect(reopened.getByRole("heading", { name: "Hole 6", exact: true })).toBeVisible()
