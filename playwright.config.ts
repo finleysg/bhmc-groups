@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
 const PORT = "3499"
+// Written by e2e/session.setup.ts.
+const storageState = "test-results/session.json"
 
 // Runs the built app the way production does: the API serves the website.
 export default defineConfig({
@@ -8,8 +10,13 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	use: { baseURL: `http://localhost:${PORT}` },
 	projects: [
-		{ name: "phone", use: devices["Pixel 7"] },
-		{ name: "desktop", use: devices["Desktop Chrome"] },
+		{ name: "setup", testMatch: "session.setup.ts" },
+		{ name: "phone", use: { ...devices["Pixel 7"], storageState }, dependencies: ["setup"] },
+		{
+			name: "desktop",
+			use: { ...devices["Desktop Chrome"], storageState },
+			dependencies: ["setup"],
+		},
 	],
 	webServer: {
 		command: "pnpm start",

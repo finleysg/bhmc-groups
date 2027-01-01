@@ -15,7 +15,7 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 
 | Command                                      | What it does                                                                                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                                   | Starts MySQL, applies migrations, and runs the website at http://localhost:3400 and the API at http://localhost:3401                       |
+| `pnpm dev`                                   | Starts MySQL and Mailpit, applies migrations, and runs the website at http://localhost:3400 and the API at http://localhost:3401           |
 | `pnpm build`                                 | Builds both apps                                                                                                                           |
 | `pnpm lint`, `pnpm format`, `pnpm typecheck` | Static checks                                                                                                                              |
 | `pnpm test`                                  | API tests against real MySQL, and scoring tests in Node and a browser. Run `pnpm db:up` and `pnpm exec playwright install chromium` first. |
@@ -28,3 +28,6 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 - Color token names match bhmc.org and admin.bhmc.org (`finleysg/bhmc-admin`), so components can be copied from there. Only the values in `apps/web/src/global.css` differ.
 - MySQL listens on port 23306 locally. The credentials in `apps/api/.env.development` are for local use only.
+- Local email, including sign-in codes, goes to Mailpit at http://localhost:28025.
+- Endpoints need a session unless marked `@Public()`.
+- The session cookie needs HTTPS or `localhost`. Safari refuses it on `localhost`, so use another browser there.
