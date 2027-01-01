@@ -29,6 +29,13 @@
       "when": 1798820719005,
       "tag": "0003_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798828824796,
+      "tag": "0004_course_names_per_group",
+      "breakpoints": true
     }
   ]
 }

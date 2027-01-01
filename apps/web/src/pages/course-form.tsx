@@ -164,9 +164,11 @@ function CourseForm({
 	groups?: GroupSummary[]
 }) {
 	const navigate = useNavigate()
-	// A copy needs a name of its own, unless it replaces a course whose group has closed.
-	const needsNewName = !course || (groups && !course.abandoned)
-	const [name, setName] = useState(needsNewName ? "" : course.name)
+	// The player's group already has this one, so a copy in the same group needs another name.
+	const copiesOwn = !!groups && !!course?.groupName
+	const [name, setName] = useState(copiesOwn ? "" : (course?.name ?? ""))
+	const [city, setCity] = useState(course?.city ?? "")
+	const [state, setState] = useState(course?.state ?? "")
 	const [timeZone, setTimeZone] = useState(
 		() => course?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
 	)
@@ -179,18 +181,27 @@ function CourseForm({
 
 	const knownZone = timeZone in TIME_ZONES ? (timeZone as Course["timeZone"]) : undefined
 
+	const validState = /^[A-Z]{2}$/.test(state)
+
 	async function save(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault()
 		const form = event.currentTarget
 		const definition = toTees(tees)
-		if (!name.trim() || !knownZone || (groups && !groupId) || !definition) {
+		if (
+			!name.trim() ||
+			!city.trim() ||
+			!validState ||
+			!knownZone ||
+			(groups && !groupId) ||
+			!definition
+		) {
 			flushSync(() => setShowErrors(true))
 			// It may be far above the button on a phone.
 			form.querySelector("[role=alert]")?.scrollIntoView({ block: "center" })
 			return
 		}
 		await run(async () => {
-			const body = { name, timeZone: knownZone, tees: definition }
+			const body = { name, city, state, timeZone: knownZone, tees: definition }
 			const { data, error } = groups
 				? await api.POST("/api/courses", { body: { ...body, groupId } })
 				: await api.PUT("/api/courses/{courseId}", {
@@ -221,11 +232,7 @@ function CourseForm({
 						id="course-name"
 						label="Course name"
 						hint={
-							groups &&
-							course &&
-							(course.abandoned
-								? "Keep this name to replace the original."
-								: `Choose a different name from "${course.name}".`)
+							copiesOwn && `A copy in the same group needs a different name from "${course.name}".`
 						}
 						maxLength={60}
 						autoComplete="off"
@@ -233,6 +240,27 @@ function CourseForm({
 						onValueChange={setName}
 						error={showErrors && !name.trim() ? "Enter a name for the course." : undefined}
 					/>
+					<div className="grid grid-cols-[1fr_6rem] items-start gap-4">
+						<Field
+							id="city"
+							label="City"
+							maxLength={60}
+							autoComplete="off"
+							value={city}
+							onValueChange={setCity}
+							error={showErrors && !city.trim() ? "Enter the course's city." : undefined}
+						/>
+						<Field
+							id="state"
+							label="State"
+							maxLength={2}
+							autoComplete="off"
+							autoCapitalize="characters"
+							value={state}
+							onValueChange={(value) => setState(value.toUpperCase())}
+							error={showErrors && !validState ? "Two letters, such as MN." : undefined}
+						/>
+					</div>
 					<SelectField
 						id="time-zone"
 						label="Time zone"

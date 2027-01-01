@@ -6,3 +6,5 @@ test-results
 .DS_Store
 .env
 .env.local
+# Course directory responses, which its terms say not to publish.
+samples

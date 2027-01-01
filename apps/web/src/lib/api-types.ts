@@ -365,6 +365,8 @@ export interface components {
         CourseSummaryDto: {
             id: string;
             name: string;
+            city: string;
+            state: string;
             /** @description The group that can change the course. Null if the player isn't in it, because outsiders can't know that a group exists */
             groupName: string | null;
         };
@@ -387,6 +389,9 @@ export interface components {
         };
         CreateCourseDto: {
             name: string;
+            city: string;
+            /** @description Two capital letters */
+            state: string;
             /** @enum {string} */
             timeZone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu";
             tees: components["schemas"]["TeeDto"][];
@@ -395,18 +400,22 @@ export interface components {
         };
         CourseDto: {
             name: string;
+            city: string;
+            /** @description Two capital letters */
+            state: string;
             /** @enum {string} */
             timeZone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu";
             tees: components["schemas"]["TeeDto"][];
             id: string;
             /** @description As in CourseSummaryDto */
             groupName: string | null;
-            /** @description Whether the group that added the course has closed. Nobody can change it then, but a new course with the same name replaces it */
-            abandoned: boolean;
             version: number;
         };
         UpdateCourseDto: {
             name: string;
+            city: string;
+            /** @description Two capital letters */
+            state: string;
             /** @enum {string} */
             timeZone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu";
             tees: components["schemas"]["TeeDto"][];

@@ -98,6 +98,8 @@ const set = (name: string, courseRating: number, slope: number, holes = MEN): Ra
 const definition = (groupId: string, name = "Bunker Hills"): CreateCourseDto => ({
 	groupId,
 	name,
+	city: "Coon Rapids",
+	state: "MN",
 	timeZone: "America/Chicago",
 	tees: [
 		{ name: "White", ratingSets: [set("Men", 70, 128), set("Women", 75.4, 135, WOMEN)] },
@@ -122,9 +124,10 @@ describe("adding a course", () => {
 		expect(created).toEqual({
 			id: expect.any(String) as string,
 			name: "Bunker Hills",
+			city: "Coon Rapids",
+			state: "MN",
 			timeZone: "America/Chicago",
 			groupName: "Tuesday Crew",
-			abandoned: false,
 			version: 1,
 			tees: course.tees,
 		})
@@ -141,7 +144,7 @@ describe("adding a course", () => {
 		expect(await db.select().from(courses)).toEqual([])
 	})
 
-	test("lets only one of two simultaneous courses have a name, ignoring case", async () => {
+	test("lets only one of a group's two simultaneous courses have a name, ignoring case", async () => {
 		const pat = await newPlayer("Pat")
 		const groupId = await newGroup("Tuesday Crew", pat)
 		const responses = await Promise.all(
@@ -151,7 +154,7 @@ describe("adding a course", () => {
 		)
 		expect(responses.map(({ status }) => status).sort()).toEqual([201, 409])
 		const refused = responses.find(({ status }) => status === 409)!
-		expect(errorMessage(refused)).toContain("already has that name")
+		expect(errorMessage(refused)).toContain("already has a course with that name")
 		expect(await db.select().from(tees)).toHaveLength(2)
 	})
 })
@@ -166,6 +169,8 @@ describe("checking a course", () => {
 
 	test.each<[string, (course: CreateCourseDto) => object, string]>([
 		["no name", (course) => ({ ...course, name: " " }), "name for the course"],
+		["no city", (course) => ({ ...course, city: " " }), "city"],
+		["a state in full", (course) => ({ ...course, state: "Minnesota" }), "two letters"],
 		["another time zone", (course) => ({ ...course, timeZone: "Europe/Paris" }), "time zone"],
 		["no tees", (course) => ({ ...course, tees: [] }), "at least one tee"],
 		["tees that aren't a list", (course) => ({ ...course, tees: "White" }), ""],
@@ -211,13 +216,20 @@ describe("who can see and change a course", () => {
 		const pat = await newPlayer("Pat")
 		const sam = await newPlayer("Sam")
 		const course = await create(pat, definition(await newGroup("Tuesday Crew", pat)))
-		await create(sam, definition(await newGroup("Sunday Crew", sam), "Alpine"))
+		await create(sam, definition(await newGroup("Sunday Crew", sam), "Woodland"))
 
 		expect(await read(sam, course.id)).toEqual({ ...course, groupName: null })
 		const list = await call(sam, "get", "/courses").expect(200)
+		// Sam's own group's course is first.
+		const place = { city: "Coon Rapids", state: "MN" }
 		expect(list.body).toEqual([
-			{ id: expect.any(String) as string, name: "Alpine", groupName: "Sunday Crew" },
-			{ id: course.id, name: "Bunker Hills", groupName: null },
+			{
+				id: expect.any(String) as string,
+				name: "Woodland",
+				...place,
+				groupName: "Sunday Crew",
+			},
+			{ id: course.id, name: "Bunker Hills", ...place, groupName: null },
 		])
 		await call(undefined, "get", "/courses").expect(401)
 		await call(undefined, "get", `/courses/${course.id}`).expect(401)
@@ -235,12 +247,23 @@ describe("who can see and change a course", () => {
 		expect(errorMessage(response)).toContain("You can copy it")
 
 		const seen = await read(sam, original.id)
+		const copy = await create(sam, { ...seen, groupId })
+		expect(copy).toMatchObject({ name: "Bunker Hills", groupName: "Sunday Crew" })
 		await call(sam, "post", "/courses", { ...seen, groupId }).expect(409)
-		const copy = await create(sam, { ...seen, groupId, name: "Bunker Hills East" })
 		expect(copy.tees).toEqual(original.tees)
 		const changed = { ...copy, tees: [copy.tees[1]] }
 		await call(sam, "put", `/courses/${copy.id}`, changed).expect(200)
 		expect(await read(pat, original.id)).toEqual(original)
+	})
+
+	test("keeps the course of a closed group readable, and its name free for others", async () => {
+		const pat = await newPlayer("Pat")
+		const closedId = await newGroup("Tuesday Crew", pat)
+		const course = await create(pat, definition(closedId))
+		await call(pat, "post", `/groups/${closedId}/leave`, { successorId: null }).expect(204)
+		expect(await read(pat, course.id)).toEqual({ ...course, groupName: null })
+		const groupId = await newGroup("Sunday Crew", pat)
+		await create(pat, { ...course, groupId })
 	})
 
 	test("lets any current member change it, until they leave", async () => {
@@ -252,6 +275,8 @@ describe("who can see and change a course", () => {
 		const change = {
 			...course,
 			name: "Bunker Hills East",
+			city: "Denver",
+			state: "CO",
 			timeZone: "America/Denver",
 			tees: [{ name: "Gold", ratingSets: [set("Women", 69.1, 120, WOMEN)] }, course.tees[0]],
 		}
@@ -271,42 +296,6 @@ describe("who can see and change a course", () => {
 	})
 })
 
-describe("a course whose group has closed", () => {
-	async function abandon(player: Player): Promise<CourseDto> {
-		const groupId = await newGroup("Tuesday Crew", player)
-		const course = await create(player, definition(groupId))
-		await call(player, "post", `/groups/${groupId}/leave`, { successorId: null }).expect(204)
-		return course
-	}
-
-	test("stays readable until one of two simultaneous copies replaces it", async () => {
-		const pat = await newPlayer("Pat")
-		const sam = await newPlayer("Sam")
-		const course = await abandon(pat)
-		expect(await read(sam, course.id)).toEqual({ ...course, groupName: null, abandoned: true })
-		await call(pat, "put", `/courses/${course.id}`, course).expect(403)
-
-		const groupIds = [await newGroup("Crew 1", pat), await newGroup("Crew 2", sam)]
-		const responses = await Promise.all(
-			[pat, sam].map((player, i) =>
-				call(player, "post", "/courses", { ...course, groupId: groupIds[i], name: "bunker hills" }),
-			),
-		)
-		expect(responses.map(({ status }) => status).sort()).toEqual([201, 409])
-		const rows = await db.select().from(courses)
-		expect(rows.map(({ name }) => name)).toEqual(["bunker hills"])
-		await call(sam, "get", `/courses/${course.id}`).expect(404)
-	})
-
-	test("gives its name to a course that is renamed", async () => {
-		const pat = await newPlayer("Pat")
-		const { name } = await abandon(pat)
-		const other = await create(pat, definition(await newGroup("Sunday Crew", pat), "Alpine"))
-		await call(pat, "put", `/courses/${other.id}`, { ...other, name }).expect(200)
-		expect(await db.select().from(courses)).toHaveLength(1)
-	})
-})
-
 describe("changing a course", () => {
 	test("keeps one of two simultaneous changes and refuses the other", async () => {
 		const pat = await newPlayer("Pat")
@@ -322,7 +311,7 @@ describe("changing a course", () => {
 		expect(await read(pat, course.id)).toEqual(kept.body)
 	})
 
-	test("refuses another course's name and changes nothing", async () => {
+	test("refuses the name of the group's other course and changes nothing", async () => {
 		const pat = await newPlayer("Pat")
 		const groupId = await newGroup("Tuesday Crew", pat)
 		const course = await create(pat, definition(groupId))

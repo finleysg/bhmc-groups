@@ -130,19 +130,27 @@ export const invitations = mysqlTable(
 )
 
 /** Everyone can see every course. Members of the group that added it can change it. */
-export const courses = mysqlTable("courses", {
-	id: char({ length: 36 }).primaryKey(),
-	groupId: char("group_id", { length: 36 })
-		.notNull()
-		.references(() => groups.id),
-	// Different for every course, ignoring case and accents, so players can tell them apart.
-	name: varchar({ length: 60 }).notNull().unique(),
-	// An IANA name, such as America/Chicago.
-	timeZone: varchar("time_zone", { length: 40 }).notNull(),
-	// Goes up with each change, so an edit that started from an older one can be refused.
-	version: int().notNull().default(1),
-	createdAt: datetime("created_at", { fsp: 3 }).notNull(),
-})
+export const courses = mysqlTable(
+	"courses",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		groupId: char("group_id", { length: 36 })
+			.notNull()
+			.references(() => groups.id),
+		name: varchar({ length: 60 }).notNull(),
+		// Groups can each have a course with the same name, so these help tell them apart.
+		city: varchar({ length: 60 }).notNull(),
+		// Two letters.
+		state: char({ length: 2 }).notNull(),
+		// An IANA name, such as America/Chicago.
+		timeZone: varchar("time_zone", { length: 40 }).notNull(),
+		// Goes up with each change, so an edit that started from an older one can be refused.
+		version: int().notNull().default(1),
+		createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+	},
+	// Ignores case and accents.
+	(table) => [unique("courses_group_id_name").on(table.groupId, table.name)],
+)
 
 // Saving a course replaces its tees, rating sets, and holes, so nothing else should refer to them.
 
