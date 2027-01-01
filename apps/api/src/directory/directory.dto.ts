@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { IsBooleanString, IsISO8601, IsOptional, Length } from "class-validator"
+import { IsBooleanString, IsISO8601, IsOptional, Length, Matches } from "class-validator"
 
 import { SingleLine } from "../single-line.js"
 
@@ -21,6 +21,9 @@ export class SearchDirectoryDto {
 
 export class OpenDirectoryCourseDto {
 	@ApiProperty({ description: "From the search result. Tells whether the saved course is current" })
+	// Exactly as the search sends it. ISO 8601 also allows forms that Date can't read, such as
+	// 2026-W01, and an unreadable time would never count as saved already.
+	@Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
 	@IsISO8601({ strict: true })
 	updatedAt!: string
 }

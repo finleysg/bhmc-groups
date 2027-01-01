@@ -233,8 +233,17 @@ describe("opening a course", () => {
 		for (const id of ["short", "..%2Fusage", "iiiiiiii"]) {
 			await call(pat, `/${id}`, { updatedAt: OLD }).expect(404)
 		}
-		await call(pat, `/${ID}`, { updatedAt: "yesterday" }).expect(400)
 		expect(directory).not.toHaveBeenCalled()
+	})
+
+	test("refuses times it can't read, which would ask for a saved course again", async () => {
+		const pat = await newPlayer()
+		answer({ course: course() })
+		await open(pat, OLD)
+		for (const updatedAt of ["yesterday", "2026-W01", "20261120", "2026-02-30T00:00:00.000Z"]) {
+			await call(pat, `/${ID}`, { updatedAt }).expect(400)
+		}
+		expect(directory).toHaveBeenCalledOnce()
 	})
 })
 
