@@ -28,8 +28,7 @@ Add an `A` record for `groups.bhmc.org` with the same address as `bhmc.org`.
 
 | Name                  | Value                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | `mysql://user:password@host:port/database`, with special characters in the password percent-encoded. Leave out `?ssl-mode=REQUIRED`       |
-| `DATABASE_CA` | The database's CA certificate, which DigitalOcean offers for download with the connection details. Paste the whole file, or put it on one line with `\n` in place of each line break. Required, because MySQL refuses new logins over an unencrypted connection |
+| `DATABASE_URL` | `mysql://user:password@host:port/database?ssl={"rejectUnauthorized":false}`, with special characters in the password percent-encoded. The last part encrypts the connection without needing a certificate. MySQL refuses new logins without it, and `?ssl-mode=REQUIRED` doesn't work here |
 | `AUTH_SECRET`         | The output of `openssl rand -hex 32`. Changing it only stops sign-in codes that haven't been used yet     |
 | `PUBLIC_URL`          | `https://groups.bhmc.org`                                                                                 |
 | `MAIL_FROM` | `no-reply@bhmc.org`, or `BHMC Groups <no-reply@bhmc.org>` to show a name |
