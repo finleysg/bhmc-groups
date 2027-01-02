@@ -17,18 +17,38 @@ import {
 	AnswerDto,
 	CancelGameDto,
 	ChangeOrganizerDto,
+	ChangePairingsDto,
 	CreateGameDto,
 	GameDto,
 	GameSummaryDto,
+	MakePairingsDto,
+	MyGameDto,
 	UpdateGameDto,
 } from "./games.dto.js"
 import { GamesService } from "./games.service.js"
+import { PairingsService } from "./pairings.service.js"
+
+@Controller("games")
+@ApiUnauthorizedResponse({ type: ErrorDto })
+export class MyGamesController {
+	constructor(private readonly games: GamesService) {}
+
+	/** Games to come that the player is in, in all of their groups. */
+	@Get()
+	@ApiOkResponse({ type: [MyGameDto] })
+	list(@CurrentSession() { userId }: Session): Promise<MyGameDto[]> {
+		return this.games.listMine(userId)
+	}
+}
 
 @Controller("groups/:groupId/games")
 @ApiUnauthorizedResponse({ type: ErrorDto })
 @ApiNotFoundResponse({ type: ErrorDto })
 export class GamesController {
-	constructor(private readonly games: GamesService) {}
+	constructor(
+		private readonly games: GamesService,
+		private readonly pairings: PairingsService,
+	) {}
 
 	@Get()
 	@ApiOkResponse({ type: [GameSummaryDto] })
@@ -129,5 +149,38 @@ export class GamesController {
 		@Body() answer: AnswerDto,
 	): Promise<GameDto> {
 		return this.games.answer(groupId, gameId, roundId, userId, playerId, answer)
+	}
+
+	/** Replaces all of a round's pairings. */
+	@Put(":gameId/rounds/:roundId/pairings")
+	@ApiOkResponse({ type: GameDto })
+	@ApiBadRequestResponse({ type: ErrorDto })
+	@ApiForbiddenResponse({ type: ErrorDto })
+	@ApiConflictResponse({ type: ErrorDto })
+	changePairings(
+		@CurrentSession() { userId }: Session,
+		@Param("groupId") groupId: string,
+		@Param("gameId") gameId: string,
+		@Param("roundId") roundId: string,
+		@Body() changes: ChangePairingsDto,
+	): Promise<GameDto> {
+		return this.pairings.change(groupId, gameId, roundId, userId, changes)
+	}
+
+	/** Replaces a round's pairings with new ones for everyone who is in. */
+	@Post(":gameId/rounds/:roundId/pairings/generate")
+	@HttpCode(200)
+	@ApiOkResponse({ type: GameDto })
+	@ApiBadRequestResponse({ type: ErrorDto })
+	@ApiForbiddenResponse({ type: ErrorDto })
+	@ApiConflictResponse({ type: ErrorDto })
+	makePairings(
+		@CurrentSession() { userId }: Session,
+		@Param("groupId") groupId: string,
+		@Param("gameId") gameId: string,
+		@Param("roundId") roundId: string,
+		@Body() options: MakePairingsDto,
+	): Promise<GameDto> {
+		return this.pairings.make(groupId, gameId, roundId, userId, options)
 	}
 }

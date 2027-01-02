@@ -12,6 +12,10 @@ export const formatTime = (time: string, timeZone: string) =>
 		minute: "2-digit",
 	})
 
+/** A tee time where the course is, such as "8:10 AM". */
+export const formatTeeTime = (time: string, timeZone: string) =>
+	new Date(time).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" })
+
 /** A time where the course is, as a date and time box needs it: 2027-06-12T08:00. */
 export const toTimeInput = (time: string, timeZone: string) =>
 	// This locale writes 2027-06-12 08:00:00.

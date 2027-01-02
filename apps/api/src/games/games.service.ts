@@ -7,24 +7,36 @@ import {
 	Injectable,
 	NotFoundException,
 } from "@nestjs/common"
-import { and, asc, eq, inArray, max, ne, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull, max, ne, sql } from "drizzle-orm"
 
 import { CoursesService } from "../courses/courses.service.js"
 import { DatabaseService, type Transaction } from "../database/database.service.js"
-import { games, roundEntries, rounds, users } from "../database/schema.js"
+import {
+	games,
+	groups,
+	memberships,
+	pairings,
+	roundEntries,
+	rounds,
+	users,
+} from "../database/schema.js"
 import { groupNotFound, isMember, lockAsMember } from "../groups/groups.service.js"
-import { fillPlaces, hasPlace, signupIsOpen } from "./entries.js"
+import { fillPlaces, hasPlace, OUT, signupIsOpen } from "./entries.js"
 import type {
 	AnswerDto,
 	CourseSnapshot,
 	CreateGameDto,
 	GameDto,
 	GameSummaryDto,
+	MyGameDto,
 	RoundDto,
 	TeeChoiceDto,
 	UpdateGameDto,
 } from "./games.dto.js"
 import { fromLocalTime, shortDate } from "./local-time.js"
+
+// A round lasts most of a day, so today's game stays with the ones to come.
+const DAY = 24 * 60 * 60_000
 
 /**
  * Every change locks the group's row, as in GroupsService, so answers are handled one at a time and
@@ -66,6 +78,47 @@ export class GamesService {
 		}))
 	}
 
+	/** The games to come, in all of the player's groups, that they are in. */
+	async listMine(userId: string): Promise<MyGameDto[]> {
+		const rows = await this.database.db
+			.select({
+				id: games.id,
+				groupId: groups.id,
+				groupName: groups.name,
+				name: games.name,
+				startsAt: rounds.startsAt,
+				teeTime: pairings.startsAt,
+				timeZone: sql<string>`${rounds.course}->>'$.timeZone'`,
+			})
+			.from(roundEntries)
+			.innerJoin(rounds, eq(rounds.id, roundEntries.roundId))
+			.innerJoin(games, eq(games.id, rounds.gameId))
+			.innerJoin(groups, eq(groups.id, games.groupId))
+			.innerJoin(
+				memberships,
+				and(
+					eq(memberships.groupId, groups.id),
+					eq(memberships.userId, userId),
+					isNull(memberships.endedAt),
+				),
+			)
+			.leftJoin(pairings, eq(pairings.id, roundEntries.pairingId))
+			.where(
+				and(
+					eq(roundEntries.userId, userId),
+					eq(roundEntries.status, "in"),
+					isNull(games.cancelledAt),
+					gt(rounds.startsAt, new Date(Date.now() - DAY)),
+				),
+			)
+			.orderBy(asc(rounds.startsAt), asc(games.name))
+		return rows.map(({ startsAt, teeTime, ...row }) => ({
+			...row,
+			startsAt: startsAt.toISOString(),
+			teeTime: teeTime?.toISOString() ?? null,
+		}))
+	}
+
 	async read(groupId: string, gameId: string, userId: string): Promise<GameDto> {
 		const { db } = this.database
 		if (!(await isMember(db, groupId, userId))) throw groupNotFound()
@@ -87,6 +140,12 @@ export class GamesService {
 			.where(eq(rounds.gameId, gameId))
 			// The statuses are in the order they are declared in.
 			.orderBy(asc(roundEntries.status), asc(roundEntries.sequence))
+		const gamePairings = await db
+			.select({ pairing: pairings })
+			.from(pairings)
+			.innerJoin(rounds, eq(rounds.id, pairings.roundId))
+			.where(eq(rounds.gameId, gameId))
+			.orderBy(asc(pairings.startsAt), asc(pairings.id))
 		return {
 			id: game.id,
 			name: game.name,
@@ -108,6 +167,17 @@ export class GamesService {
 						handicapIndex: entry.handicapIndex,
 						tee: entry.tee && entry.rating ? { tee: entry.tee, rating: entry.rating } : null,
 						notes: entry.notes,
+					})),
+				pairings: gamePairings
+					.filter(({ pairing }) => pairing.roundId === round.id)
+					.map(({ pairing: { id, startsAt } }) => ({
+						id,
+						startsAt: startsAt.toISOString(),
+						slots: [0, 1, 2, 3].map(
+							(slot) =>
+								entries.find(({ entry }) => entry.pairingId === id && entry.slot === slot)?.entry
+									.userId ?? null,
+						),
 					})),
 			})),
 		}
@@ -157,7 +227,15 @@ export class GamesService {
 			const keepsCourse = setup.courseId === current.courseId && !setup.refreshCourse
 			const round = toRow(setup, keepsCourse ? current.course : latest)
 			// Only when it changes, so the rest of the setup can still be changed after play starts.
-			if (round.startsAt.getTime() !== current.startsAt.getTime()) checkStillToCome(round.startsAt)
+			const moved = round.startsAt.getTime() - current.startsAt.getTime()
+			if (moved !== 0) {
+				checkStillToCome(round.startsAt)
+				// Every tee time moves with the first one.
+				await tx
+					.update(pairings)
+					.set({ startsAt: sql`${pairings.startsAt} + interval ${moved * 1000} microsecond` })
+					.where(eq(pairings.roundId, current.id))
+			}
 			await tx.update(rounds).set(round).where(eq(rounds.id, current.id))
 			await tx
 				.update(games)
@@ -208,6 +286,7 @@ export class GamesService {
 			}
 			const gameRounds = tx.select({ id: rounds.id }).from(rounds).where(eq(rounds.gameId, gameId))
 			await tx.delete(roundEntries).where(inArray(roundEntries.roundId, gameRounds))
+			await tx.delete(pairings).where(inArray(pairings.roundId, gameRounds))
 			await tx.delete(rounds).where(eq(rounds.gameId, gameId))
 			await tx.delete(games).where(eq(games.id, gameId))
 		})
@@ -247,7 +326,7 @@ export class GamesService {
 			const notes = canWriteNotes ? answer.notes : (entry?.notes ?? "")
 
 			if (answer.status === "out") {
-				await save(tx, round, playerId, entry, { status: "out", notes })
+				await save(tx, round, playerId, entry, { ...OUT, notes })
 				await fillPlaces(tx, round)
 				return
 			}
@@ -276,14 +355,14 @@ export class GamesService {
 	}
 }
 
-const gameNotFound = () => new NotFoundException("That game doesn't exist.")
+export const gameNotFound = () => new NotFoundException("That game doesn't exist.")
 const notInGroup = () => new BadRequestException("Choose a member of the group.")
 
 type Game = typeof games.$inferSelect
 type Round = typeof rounds.$inferSelect
 type Entry = typeof roundEntries.$inferSelect
 
-async function findGame(tx: Transaction, groupId: string, gameId: string): Promise<Game> {
+export async function findGame(tx: Transaction, groupId: string, gameId: string): Promise<Game> {
 	const [game] = await tx
 		.select()
 		.from(games)
@@ -307,7 +386,7 @@ async function lockAsOwner(
 	return game
 }
 
-function checkNotCancelled(game: Game): void {
+export function checkNotCancelled(game: Game): void {
 	if (game.cancelledAt) throw new ConflictException("This game is cancelled.")
 }
 
@@ -328,7 +407,7 @@ async function manages(tx: Transaction, game: Game, userId: string): Promise<boo
 	return entries.length > 0
 }
 
-async function checkManages(tx: Transaction, game: Game, userId: string): Promise<void> {
+export async function checkManages(tx: Transaction, game: Game, userId: string): Promise<void> {
 	if (!(await manages(tx, game, userId))) {
 		throw new ForbiddenException("Only the organizer and players who are in can do that.")
 	}
@@ -418,6 +497,7 @@ function toRow(setup: CreateGameDto, course: CourseSnapshot) {
 		startsAt,
 		playerLimit: setup.playerLimit,
 		signupDeadline,
+		teamSize: setup.teamSize,
 	}
 }
 
@@ -440,7 +520,7 @@ async function newName(
 	}
 }
 
-function toRound(round: Round): Omit<RoundDto, "entries"> {
+function toRound(round: Round): Omit<RoundDto, "entries" | "pairings"> {
 	return {
 		id: round.id,
 		courseId: round.courseId,
@@ -452,5 +532,7 @@ function toRound(round: Round): Omit<RoundDto, "entries"> {
 		playerLimit: round.playerLimit,
 		signupDeadline: round.signupDeadline?.toISOString() ?? null,
 		signupOpen: signupIsOpen(round),
+		teamSize: round.teamSize as RoundDto["teamSize"],
+		pairingsVersion: round.pairingsVersion,
 	}
 }

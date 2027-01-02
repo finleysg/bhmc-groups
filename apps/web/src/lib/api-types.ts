@@ -388,6 +388,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/pairings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GamesController_changePairings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/pairings/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GamesController_makePairings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MyGamesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -609,6 +657,11 @@ export interface components {
             signupDeadline: string | null;
             /** @description Whose hole handicaps are used when one order has to cover everyone */
             referenceTee: components["schemas"]["TeeChoiceDto"];
+            /**
+             * @description 1 when players don't play in teams
+             * @enum {number}
+             */
+            teamSize: 1 | 2 | 4;
         };
         EntryDto: {
             playerId: string;
@@ -620,6 +673,13 @@ export interface components {
             /** @description Null if the course was changed to one without the player's tee */
             tee: components["schemas"]["TeeChoiceDto"] | null;
             notes: string;
+        };
+        PairingDto: {
+            id: string;
+            /** @description The tee time, as an ISO 8601 time in UTC */
+            startsAt: string;
+            /** @description Player IDs in playing order, with null for an empty slot. In teams of two, the first two are one team and the last two are the other */
+            slots: (string | null)[];
         };
         RoundDto: {
             id: string;
@@ -639,6 +699,14 @@ export interface components {
             signupOpen: boolean;
             /** @description Players who answered: in, then waitlisted, then out, each in signup order */
             entries: components["schemas"]["EntryDto"][];
+            /**
+             * @description 1 when players don't play in teams
+             * @enum {number}
+             */
+            teamSize: 1 | 2 | 4;
+            /** @description In order of tee time */
+            pairings: components["schemas"]["PairingDto"][];
+            pairingsVersion: number;
         };
         GameDto: {
             id: string;
@@ -660,6 +728,11 @@ export interface components {
             signupDeadline: string | null;
             /** @description Whose hole handicaps are used when one order has to cover everyone */
             referenceTee: components["schemas"]["TeeChoiceDto"];
+            /**
+             * @description 1 when players don't play in teams
+             * @enum {number}
+             */
+            teamSize: 1 | 2 | 4;
             /** @description Whether to copy the course again, to get changes made since it was chosen */
             refreshCourse: boolean;
             /** @description The version that the changes were made to */
@@ -681,6 +754,43 @@ export interface components {
             handicapIndex: number | null;
             /** @description Only the player can change these, until the round starts */
             notes: string;
+        };
+        PairingChangeDto: {
+            /** @description Null for a new pairing */
+            id: string | null;
+            /** @description The tee time where the course is, such as 08:10 */
+            time: string;
+            /** @description Player IDs in playing order, with null for an empty slot. In teams of two, the first two are one team and the last two are the other */
+            slots: (string | null)[];
+        };
+        ChangePairingsDto: {
+            /** @description All of them. Any others are removed */
+            pairings: components["schemas"]["PairingChangeDto"][];
+            /** @description The pairingsVersion that the changes were made to */
+            version: number;
+        };
+        MakePairingsDto: {
+            /**
+             * @description abcd is only for teams of four
+             * @enum {string}
+             */
+            method: "random" | "abcd";
+            /** @description Minutes between tee times */
+            interval: number;
+            /** @description The pairingsVersion that these replace */
+            version: number;
+        };
+        MyGameDto: {
+            id: string;
+            groupId: string;
+            groupName: string;
+            name: string;
+            /** @description The first tee time, as an ISO 8601 time in UTC */
+            startsAt: string;
+            /** @description The player's own tee time, as an ISO 8601 time in UTC. Null until they're paired */
+            teeTime: string | null;
+            /** @description An IANA name, for showing the times */
+            timeZone: string;
         };
     };
     responses: never;
@@ -2131,6 +2241,167 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_changePairings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePairingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_makePairings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakePairingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    MyGamesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGameDto"][];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

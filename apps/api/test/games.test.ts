@@ -15,12 +15,19 @@ import {
 	games,
 	groups,
 	memberships,
+	pairings,
 	roundEntries,
 	rounds,
 	sessions,
 	users,
 } from "../src/database/schema.js"
-import type { AnswerDto, CreateGameDto, GameDto, GameSummaryDto } from "../src/games/games.dto.js"
+import type {
+	AnswerDto,
+	CreateGameDto,
+	GameDto,
+	GameSummaryDto,
+	PairingChangeDto,
+} from "../src/games/games.dto.js"
 import { createDatabase, startApp } from "./support.js"
 
 const HOUR = 60 * 60_000
@@ -40,7 +47,17 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-	const tables = [roundEntries, rounds, games, courses, memberships, groups, sessions, users]
+	const tables = [
+		roundEntries,
+		pairings,
+		rounds,
+		games,
+		courses,
+		memberships,
+		groups,
+		sessions,
+		users,
+	]
 	for (const table of tables) await db.delete(table)
 })
 
@@ -128,6 +145,7 @@ const setup = ({ course }: Crew, change: Partial<CreateGameDto> = {}): CreateGam
 	playerLimit: null,
 	signupDeadline: null,
 	referenceTee: WHITE,
+	teamSize: 1,
 	...change,
 })
 
@@ -196,6 +214,9 @@ describe("creating a game", () => {
 					signupDeadline: "2100-06-11T23:00:00.000Z",
 					signupOpen: true,
 					entries: [],
+					teamSize: 1,
+					pairings: [],
+					pairingsVersion: 1,
 				},
 			],
 		})
@@ -229,6 +250,7 @@ describe("creating a game", () => {
 		["a deadline after the start", { signupDeadline: "2100-06-12T08:01" }, 400, "deadline"],
 		["a tee the course doesn't have", { referenceTee: { tee: "Red", rating: "Men" } }, 400, "tee"],
 		["no reference tee", { referenceTee: null }, 400, "reference tee"],
+		["teams of three", { teamSize: 3 }, 400, "teams of two"],
 	])("refuses %s", async (_, change, status, message) => {
 		const crew = await newCrew("Pat")
 		const body = { ...setup(crew), ...change }
@@ -625,4 +647,234 @@ test("the group's list shows each game once, with the player's own answer", asyn
 			cancelled: false,
 		},
 	])
+})
+
+describe("pairings", () => {
+	const pathTo = (crew: Crew, game: GameDto) =>
+		`${pathOf(crew, game)}/rounds/${game.rounds[0].id}/pairings`
+	const change = (
+		crew: Crew,
+		game: GameDto,
+		changes: object[],
+		by = crew.players[0],
+		version = game.rounds[0].pairingsVersion,
+	) => call(by, "put", pathTo(crew, game), { pairings: changes, version })
+	const make = (crew: Crew, game: GameDto, options: object = {}, by = crew.players[0]) =>
+		call(by, "post", `${pathTo(crew, game)}/generate`, {
+			method: "random",
+			interval: 10,
+			version: game.rounds[0].pairingsVersion,
+			...options,
+		})
+	const pairing = (time: string, ...players: (Player | null)[]): PairingChangeDto => ({
+		id: null,
+		time,
+		slots: [0, 1, 2, 3].map((slot) => players[slot]?.id ?? null),
+	})
+	/** Each pairing's time in UTC and its players, such as "13:10 Pat - Sam -". */
+	const shown = ({ rounds: [{ entries, pairings }] }: GameDto) =>
+		pairings.map(({ startsAt, slots }) =>
+			[
+				startsAt.slice(11, 16),
+				...slots.map((id) => entries.find(({ playerId }) => playerId === id)?.name ?? "-"),
+			].join(" "),
+		)
+
+	/** A crew and a game that they are all in. */
+	async function newField(names: string[], setup?: Partial<CreateGameDto>) {
+		const crew = await newCrew(...names)
+		const game = await create(crew, setup)
+		for (const [i, player] of crew.players.entries()) {
+			await answer(crew, game, player, { ...IN, handicapIndex: i }).expect(200)
+		}
+		return { crew, game: await read(crew, game) }
+	}
+
+	test("are arranged by hand, and a pairing that stays keeps its ID", async () => {
+		const { crew, game } = await newField(["Pat", "Sam", "Alex", "Jo", "Lee"])
+		const [pat, sam, alex, jo, lee] = crew.players
+		const response = await change(crew, game, [
+			pairing("08:10", alex, null, jo),
+			pairing("08:00", pat, sam),
+		]).expect(200)
+		const first = response.body as GameDto
+		expect(shown(first)).toEqual(["13:00 Pat Sam - -", "13:10 Alex - Jo -"])
+
+		// Swaps two players, which would briefly put both in one slot.
+		const [{ id }, removed] = first.rounds[0].pairings
+		await change(crew, first, [{ ...pairing("08:05", sam, pat, lee, alex), id }], jo).expect(200)
+		const second = await read(crew, game)
+		expect(shown(second)).toEqual(["13:05 Sam Pat Lee Alex"])
+		expect(second.rounds[0]).toMatchObject({ pairings: [{ id }], pairingsVersion: 3 })
+
+		for (const [changes, status, message] of [
+			[[{ ...pairing("08:00"), id: removed.id }], 400, "doesn't exist"],
+			[[pairing("08:00", pat, pat)], 409, "only one pairing"],
+			[[pairing("08:00", await newPlayer("Stranger"))], 409, "in the game"],
+			[[pairing("07:59", pat)], 400, "before the first tee time"],
+			[[pairing("8:00", pat)], 400, "tee time"],
+			[[{ ...pairing("08:00"), slots: [pat.id] }], 400, ""],
+			[[{ ...pairing("08:00"), slots: [1, null, null, null] }], 400, "Choose players"],
+		] as const) {
+			const refused = await change(crew, second, [...changes]).expect(status)
+			expect(errorMessage(refused)).toContain(message)
+		}
+		expect(await read(crew, game)).toEqual(second)
+	})
+
+	test("keep one of two simultaneous changes", async () => {
+		const { crew, game } = await newField(["Pat", "Sam"])
+		const [pat, sam] = crew.players
+		const responses = await Promise.all([
+			change(crew, game, [pairing("08:00", pat)]),
+			change(crew, game, [pairing("08:00", sam)]),
+			make(crew, game),
+		])
+		expect(responses.map(({ status }) => status).sort()).toEqual([200, 409, 409])
+		expect((await read(crew, game)).rounds[0].pairings).toHaveLength(1)
+	})
+
+	test("are made for everyone who is in, replacing the ones before", async () => {
+		const names = ["Pat", "Sam", "Alex", "Jo", "Lee", "Kim"]
+		const { crew, game } = await newField(names, { teamSize: 4 })
+		await answer(crew, game, crew.players[5], OUT).expect(200)
+		const random = (await make(crew, game, { interval: 8 }).expect(200)).body as GameDto
+		const { pairings: made } = random.rounds[0]
+		expect(made.map(({ startsAt }) => startsAt.slice(11, 16))).toEqual(["13:00", "13:08"])
+		expect(
+			made
+				.flatMap(({ slots }) => slots)
+				.filter(Boolean)
+				.sort(),
+		).toEqual(
+			crew.players
+				.slice(0, 5)
+				.map(({ id }) => id)
+				.sort(),
+		)
+
+		const tiers = (await make(crew, random, { method: "abcd" }).expect(200)).body as GameDto
+		const names1 = shown(tiers).map((line) => line.split(" ").slice(1))
+		expect(names1.map(([a]) => a).sort()).toEqual(["Pat", "Sam"])
+		expect(names1.map(([, b]) => b).sort()).toEqual(["Alex", "Jo"])
+		expect(names1.map(([, , c]) => c)).toEqual(["Lee", "-"])
+		expect(await db.select().from(pairings)).toHaveLength(2)
+	})
+
+	test("can only be ABCD for teams of four whose indexes are known", async () => {
+		const { crew, game } = await newField(["Pat", "Sam"], { teamSize: 2 })
+		const refused = await make(crew, game, { method: "abcd" }).expect(400)
+		expect(errorMessage(refused)).toContain("teams of four")
+		await update(crew, game, { teamSize: 4 }).expect(200)
+		await answer(crew, game, crew.players[1], { ...IN, handicapIndex: null }).expect(200)
+		const unknown = await make(crew, game, { method: "abcd" }).expect(400)
+		expect(errorMessage(unknown)).toContain("Add: Sam.")
+		await make(crew, game, { interval: 0 }).expect(400)
+		await make(crew, await create(crew)).expect(400)
+	})
+
+	test("lose a player who drops out or leaves the group, and nobody else", async () => {
+		const { crew, game } = await newField(["Pat", "Sam", "Alex", "Jo"], { playerLimit: 4 })
+		const [pat, sam, alex, jo] = crew.players
+		await change(crew, game, [pairing("08:00", pat, sam, alex, jo)]).expect(200)
+		await answer(crew, game, sam, OUT).expect(200)
+		await call(alex, "post", `/groups/${crew.groupId}/leave`, { successorId: null }).expect(204)
+		expect(shown(await read(crew, game))).toEqual(["13:00 Pat - - Jo"])
+		// Coming back doesn't bring the slot back, but changing details keeps it.
+		await answer(crew, game, sam, IN).expect(200)
+		await answer(crew, game, jo, { ...IN, tee: BLUE, handicapIndex: 20 }).expect(200)
+		expect(shown(await read(crew, game))).toEqual(["13:00 Pat - - Jo"])
+	})
+
+	test("move with the first tee time", async () => {
+		const { crew, game } = await newField(["Pat", "Sam"])
+		const [pat, sam] = crew.players
+		await change(crew, game, [pairing("08:00", pat), pairing("08:20", sam)]).expect(200)
+		// To winter, when the course is an hour further behind.
+		await update(crew, game, { startsAt: "2100-12-11T09:30" }).expect(200)
+		const { rounds } = await read(crew, game)
+		expect(rounds[0].pairings.map(({ startsAt }) => startsAt)).toEqual([
+			"2100-12-11T15:30:00.000Z",
+			"2100-12-11T15:50:00.000Z",
+		])
+	})
+
+	test("can be changed after play starts, but not once the game is cancelled", async () => {
+		const { crew, game } = await newField(["Pat", "Sam"])
+		const [pat, sam] = crew.players
+		await db
+			.update(rounds)
+			.set({ startsAt: new Date("2026-06-12T13:00:00Z") })
+			.where(eq(rounds.id, game.rounds[0].id))
+		const started = (await change(crew, game, [pairing("08:00", pat, sam)]).expect(200))
+			.body as GameDto
+		expect(shown(started)).toEqual(["13:00 Pat Sam - -"])
+		await call(pat, "put", `${pathOf(crew, game)}/cancelled`, { cancelled: true }).expect(200)
+		await change(crew, started, []).expect(409)
+		await make(crew, started).expect(409)
+		// Deleting the game removes them.
+		await call(pat, "delete", pathOf(crew, game)).expect(204)
+		expect(await db.select().from(pairings)).toEqual([])
+	})
+
+	test("are changed only by the organizer and players who are in", async () => {
+		const { crew, game } = await newField(["Pat", "Sam"])
+		const [pat, sam] = crew.players
+		await answer(crew, game, sam, OUT).expect(200)
+		await change(crew, game, [pairing("08:00", pat)], sam).expect(403)
+		await make(crew, game, {}, sam).expect(403)
+		const other = await newCrew("Lee")
+		const [lee] = other.players
+		await change(crew, game, [], lee).expect(404)
+		await make(crew, game, {}, lee).expect(404)
+		await change(other, game, [], lee).expect(404)
+		// A round of another game.
+		const own = await create(other)
+		await change(other, { ...own, rounds: game.rounds }, [], lee).expect(404)
+	})
+})
+
+test("a player's own list has the games they're in, from all groups, with their tee time", async () => {
+	const crew = await newCrew("Pat", "Sam")
+	const [pat, sam] = crew.players
+	const other = await newCrew("Lee")
+	await db
+		.insert(memberships)
+		.values({ groupId: other.groupId, userId: pat.id, joinedAt: new Date() })
+	const later = await create(crew, { startsAt: "2100-06-19T08:00" })
+	const sooner = await create(other)
+	const unanswered = await create(crew, { startsAt: "2100-06-20T08:00" })
+	const cancelled = await create(crew)
+	const over = await create(crew)
+	for (const game of [later, cancelled, over]) await answer(crew, game, pat, IN).expect(200)
+	await answer(other, sooner, pat, IN).expect(200)
+	await answer(crew, unanswered, pat, OUT).expect(200)
+	await call(pat, "put", `${pathOf(crew, cancelled)}/cancelled`, { cancelled: true }).expect(200)
+	await reschedule(over, -25)
+	await call(pat, "put", `${pathOf(crew, later)}/rounds/${later.rounds[0].id}/pairings`, {
+		pairings: [{ id: null, time: "08:30", slots: [null, pat.id, null, null] }],
+		version: 1,
+	}).expect(200)
+
+	expect((await call(pat, "get", "/games").expect(200)).body).toEqual([
+		{
+			id: sooner.id,
+			groupId: other.groupId,
+			groupName: "Crew of Lee",
+			name: "Bunker Hills, Sat Jun 12",
+			startsAt: "2100-06-12T13:00:00.000Z",
+			teeTime: null,
+			timeZone: "America/Chicago",
+		},
+		{
+			id: later.id,
+			groupId: crew.groupId,
+			groupName: "Crew of Pat",
+			name: "Bunker Hills, Sat Jun 19",
+			startsAt: "2100-06-19T13:00:00.000Z",
+			teeTime: "2100-06-19T13:30:00.000Z",
+			timeZone: "America/Chicago",
+		},
+	])
+	expect((await call(sam, "get", "/games").expect(200)).body).toEqual([])
 })

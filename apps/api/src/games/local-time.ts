@@ -13,6 +13,10 @@ export function fromLocalTime(local: string, timeZone: string): Date {
 	return new Date(asUtc - offset(guess, timeZone))
 }
 
+/** The date where the time zone is, such as 2027-06-12. */
+export const localDate = (date: Date, timeZone: string): string =>
+	date.toLocaleDateString("sv-SE", { timeZone })
+
 /** A date such as Sat Jun 12. */
 export function shortDate(date: Date, timeZone: string): string {
 	return date

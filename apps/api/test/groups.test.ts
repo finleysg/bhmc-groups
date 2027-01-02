@@ -205,6 +205,10 @@ describe("privacy", () => {
 				tee: null,
 				handicapIndex: null,
 				notes: "",
+				teamSize: 1,
+				pairings: [],
+				method: "random",
+				interval: 10,
 			}
 			for (const outsider of [stranger, invited, former]) {
 				const response = await call(outsider, method, path, body)

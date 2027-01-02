@@ -10,7 +10,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { api, type CourseSummary, errorMessage, type Game, type TeeChoice } from "@/lib/api"
+import {
+	api,
+	type CourseSummary,
+	errorMessage,
+	type Game,
+	type Round,
+	type TeeChoice,
+} from "@/lib/api"
 import { toTimeInput } from "@/lib/game-format"
 import { useRequest } from "@/lib/use-request"
 
@@ -75,6 +82,7 @@ function GameForm({
 		round?.signupDeadline ? toTimeInput(round.signupDeadline, round.timeZone) : "",
 	)
 	const [referenceTee, setReferenceTee] = useState<TeeChoice | null>(round?.referenceTee ?? null)
+	const [teamSize, setTeamSize] = useState<Round["teamSize"]>(round?.teamSize ?? 1)
 	const [showErrors, setShowErrors] = useState(false)
 	const { busy, error, run } = useRequest()
 
@@ -98,6 +106,7 @@ function GameForm({
 				playerLimit,
 				signupDeadline: deadline || null,
 				referenceTee,
+				teamSize,
 			}
 			const { data, error } = game
 				? await api.PUT("/api/groups/{groupId}/games/{gameId}", {
@@ -164,6 +173,17 @@ function GameForm({
 						onValueChange={setStartsAt}
 						error={showErrors && !startsAt ? "Choose the date and first tee time." : undefined}
 					/>
+					<SelectField
+						id="team-size"
+						label="Teams"
+						hint="Teams play together, in one pairing."
+						value={String(teamSize)}
+						onValueChange={(value) => setTeamSize(Number(value) as Round["teamSize"])}
+					>
+						<option value="1">No teams</option>
+						<option value="2">Teams of two</option>
+						<option value="4">Teams of four</option>
+					</SelectField>
 					<Field
 						id="player-limit"
 						label="Player limit"

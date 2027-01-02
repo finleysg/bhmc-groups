@@ -1,6 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
+	ArrayMaxSize,
+	ArrayMinSize,
+	IsArray,
 	IsBoolean,
 	IsIn,
 	IsInt,
@@ -9,10 +12,12 @@ import {
 	IsObject,
 	IsString,
 	IsUUID,
+	isUUID,
 	Length,
 	Matches,
 	Max,
 	Min,
+	ValidateBy,
 	ValidateIf,
 	ValidateNested,
 } from "class-validator"
@@ -24,6 +29,7 @@ import { SingleLine } from "../single-line.js"
 export type CourseSnapshot = Pick<CourseDto, "name" | "city" | "state" | "timeZone" | "tees">
 
 const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+const TEAM_SIZES = [1, 2, 4] as const
 const ENTRY_STATUSES = ["in", "waitlisted", "out"] as const
 
 /** A rated tee, by its names in the round's course. */
@@ -74,6 +80,10 @@ export class CreateGameDto {
 	@IsObject({ message: "Choose a reference tee." })
 	@ValidateNested()
 	referenceTee!: TeeChoiceDto
+
+	@ApiProperty({ enum: TEAM_SIZES, description: "1 when players don't play in teams" })
+	@IsIn(TEAM_SIZES, { message: "Choose teams of two, teams of four, or no teams." })
+	teamSize!: (typeof TEAM_SIZES)[number]
 }
 
 export class UpdateGameDto extends CreateGameDto {
@@ -123,6 +133,79 @@ export class AnswerDto {
 	@SingleLine()
 	@Length(0, 200, { message: "Keep notes to 200 characters." })
 	notes!: string
+}
+
+const SLOTS = {
+	type: "array",
+	items: { type: "string", nullable: true },
+	minItems: 4,
+	maxItems: 4,
+	description:
+		"Player IDs in playing order, with null for an empty slot. In teams of two, the first two are one team and the last two are the other",
+} as const
+
+export class PairingDto {
+	@ApiProperty()
+	id!: string
+
+	@ApiProperty({ description: "The tee time, as an ISO 8601 time in UTC" })
+	startsAt!: string
+
+	@ApiProperty(SLOTS)
+	slots!: (string | null)[]
+}
+
+export class PairingChangeDto {
+	@ApiProperty({ type: String, nullable: true, description: "Null for a new pairing" })
+	@ValidateIf((_, value) => value !== null)
+	@IsUUID()
+	id!: string | null
+
+	@ApiProperty({ description: "The tee time where the course is, such as 08:10" })
+	@Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: "Choose a tee time for each pairing." })
+	time!: string
+
+	@ApiProperty(SLOTS)
+	@IsArray()
+	@ArrayMinSize(4)
+	@ArrayMaxSize(4)
+	@ValidateBy(
+		{
+			name: "isSlot",
+			validator: { validate: (value) => value === null || isUUID(value) },
+		},
+		{ each: true, message: "Choose players for the pairings." },
+	)
+	slots!: (string | null)[]
+}
+
+export class ChangePairingsDto {
+	@ApiProperty({ type: [PairingChangeDto], description: "All of them. Any others are removed" })
+	@Type(() => PairingChangeDto)
+	@IsArray()
+	@ArrayMaxSize(200)
+	@ValidateNested({ each: true })
+	pairings!: PairingChangeDto[]
+
+	@ApiProperty({ description: "The pairingsVersion that the changes were made to" })
+	@IsInt()
+	version!: number
+}
+
+export class MakePairingsDto {
+	@ApiProperty({ enum: ["random", "abcd"], description: "abcd is only for teams of four" })
+	@IsIn(["random", "abcd"])
+	method!: "random" | "abcd"
+
+	@ApiProperty({ minimum: 1, maximum: 60, description: "Minutes between tee times" })
+	@IsInt({ message: "Enter 1 to 60 minutes between tee times." })
+	@Min(1, { message: "Enter 1 to 60 minutes between tee times." })
+	@Max(60, { message: "Enter 1 to 60 minutes between tee times." })
+	interval!: number
+
+	@ApiProperty({ description: "The pairingsVersion that these replace" })
+	@IsInt()
+	version!: number
 }
 
 export class EntryDto {
@@ -185,6 +268,15 @@ export class RoundDto {
 		description: "Players who answered: in, then waitlisted, then out, each in signup order",
 	})
 	entries!: EntryDto[]
+
+	@ApiProperty({ enum: TEAM_SIZES, description: "1 when players don't play in teams" })
+	teamSize!: (typeof TEAM_SIZES)[number]
+
+	@ApiProperty({ type: [PairingDto], description: "In order of tee time" })
+	pairings!: PairingDto[]
+
+	@ApiProperty()
+	pairingsVersion!: number
 }
 
 export class GameDto {
@@ -234,4 +326,32 @@ export class GameSummaryDto {
 
 	@ApiProperty()
 	cancelled!: boolean
+}
+
+/** A game that the player is in, for their home page. */
+export class MyGameDto {
+	@ApiProperty()
+	id!: string
+
+	@ApiProperty()
+	groupId!: string
+
+	@ApiProperty()
+	groupName!: string
+
+	@ApiProperty()
+	name!: string
+
+	@ApiProperty({ description: "The first tee time, as an ISO 8601 time in UTC" })
+	startsAt!: string
+
+	@ApiProperty({
+		type: String,
+		nullable: true,
+		description: "The player's own tee time, as an ISO 8601 time in UTC. Null until they're paired",
+	})
+	teeTime!: string | null
+
+	@ApiProperty({ description: "An IANA name, for showing the times" })
+	timeZone!: string
 }
