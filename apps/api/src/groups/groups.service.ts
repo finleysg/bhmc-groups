@@ -14,6 +14,7 @@ import { and, asc, count, desc, eq, gt, isNull, or } from "drizzle-orm"
 import { DatabaseService, isDuplicate, type Transaction } from "../database/database.service.js"
 import { groups, invitations, memberships, users } from "../database/schema.js"
 import { requireEnv } from "../env.js"
+import { leaveGames } from "../games/entries.js"
 import { OutboxService } from "../mail/outbox.service.js"
 import {
 	type GroupDto,
@@ -191,6 +192,7 @@ export class GroupsService {
 				throw new NotFoundException("That player isn't in the group any more.")
 			}
 			await endMembership(tx, groupId, memberId)
+			await leaveGames(tx, groupId, memberId, group.creatorId)
 		})
 		return this.read(groupId, userId)
 	}
@@ -208,12 +210,16 @@ export class GroupsService {
 				await tx.update(groups).set({ archivedAt: new Date() }).where(eq(groups.id, groupId))
 				return
 			}
-			if (group.creatorId !== userId) return
+			if (group.creatorId !== userId) {
+				await leaveGames(tx, groupId, userId, group.creatorId)
+				return
+			}
 			// The player's own membership has just ended, so this also refuses their own ID.
 			if (!successorId || !(await isMember(tx, groupId, successorId))) {
 				throw new BadRequestException("Choose a member to take over the group.")
 			}
 			await tx.update(groups).set({ creatorId: successorId }).where(eq(groups.id, groupId))
+			await leaveGames(tx, groupId, userId, successorId)
 		})
 	}
 
@@ -307,13 +313,17 @@ async function lock(tx: Transaction, groupId: string) {
 	return group as typeof group | undefined
 }
 
-async function lockAsMember(tx: Transaction, groupId: string, userId: string) {
+export async function lockAsMember(tx: Transaction, groupId: string, userId: string) {
 	const group = await lock(tx, groupId)
 	if (!group || !(await isMember(tx, groupId, userId))) throw groupNotFound()
 	return group
 }
 
-export async function isMember(tx: Transaction, groupId: string, userId: string): Promise<boolean> {
+export async function isMember(
+	tx: Pick<Transaction, "select">,
+	groupId: string,
+	userId: string,
+): Promise<boolean> {
 	const rows = await tx
 		.select({ userId: memberships.userId })
 		.from(memberships)

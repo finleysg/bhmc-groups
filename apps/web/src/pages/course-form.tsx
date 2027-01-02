@@ -1,14 +1,14 @@
-import { type ReactNode, type SubmitEvent, useCallback, useState } from "react"
+import { type SubmitEvent, useCallback, useState } from "react"
 import { flushSync } from "react-dom"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Field } from "@/components/field"
 import { FormError } from "@/components/form-message"
 import { CourseLoader, GroupsLoader, Loader } from "@/components/loader"
+import { SelectField } from "@/components/select-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { api, type Course, type DirectoryCourse, errorMessage, type GroupSummary } from "@/lib/api"
 import {
 	formatPar,
@@ -618,46 +618,6 @@ function RatingSetFields({
 					Remove rating
 				</Button>
 			)}
-		</div>
-	)
-}
-
-function SelectField({
-	id,
-	label,
-	hint,
-	error,
-	value,
-	onValueChange,
-	children,
-}: {
-	id: string
-	label: string
-	hint?: string
-	error?: string
-	value: string
-	onValueChange: (value: string) => void
-	children: ReactNode
-}) {
-	return (
-		<div className="flex flex-col gap-2">
-			<Label htmlFor={id}>{label}</Label>
-			<select
-				id={id}
-				aria-invalid={!!error}
-				aria-describedby={`${id}-hint ${id}-error`}
-				value={value}
-				onChange={(event) => onValueChange(event.target.value)}
-				className="h-10 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
-			>
-				{children}
-			</select>
-			{hint && (
-				<p id={`${id}-hint`} className="text-sm text-muted-foreground">
-					{hint}
-				</p>
-			)}
-			<FormError id={`${id}-error`} message={error} />
 		</div>
 	)
 }

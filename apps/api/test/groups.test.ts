@@ -187,7 +187,25 @@ describe("privacy", () => {
 				.replace("{groupId}", group.id)
 				.replace("{memberId}", sam.id)
 				.replace("{invitationId}", withInvitation.sentInvitations[0].id)
-			const body = { email: "new@example.com", successorId: sam.id }
+				.replace("{playerId}", sam.id)
+				.replace(/\{(gameId|roundId)\}/g, randomUUID())
+			const body = {
+				email: "new@example.com",
+				successorId: sam.id,
+				courseId: randomUUID(),
+				startsAt: "2027-06-12T08:00",
+				playerLimit: null,
+				signupDeadline: null,
+				referenceTee: { tee: "White", rating: "Men" },
+				refreshCourse: false,
+				version: 1,
+				organizerId: sam.id,
+				cancelled: true,
+				status: "out",
+				tee: null,
+				handicapIndex: null,
+				notes: "",
+			}
 			for (const outsider of [stranger, invited, former]) {
 				const response = await call(outsider, method, path, body)
 				expect([method, template, response.status]).toEqual([method, template, 404])

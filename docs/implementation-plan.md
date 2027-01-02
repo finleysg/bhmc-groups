@@ -40,9 +40,9 @@ The documents do not settle these. Each has a default, so none blocks the start.
 | --- | --- | --- | --- |
 | 1 | A player quits mid-round. Does their buy-in stay in the pot? | Yes, once they have any recorded score. Their entry is marked withdrawn and unranked. Before any score, they are removed and owe nothing. | PR 12 |
 | 2 | The organizer finalizes with blank holes. How do skins treat a blank? | Like a pickup: it cannot win the hole, it does not stop others winning, and it fails validation. | PR 12 |
-| 3 | In The Amateurs, do the player limit and waitlist apply per day or to the whole event? | Per day, because players may enter either day. | PR 7 |
-| 4 | Who picks the reference tee used for shared scores and hardest-hole tie breaks? | Whoever creates the game, during setup. Any participant can change it. | PR 7 |
-| 5 | What does a generated game name look like? | Course and date, such as "Bunker Hills, Sat Jun 12", with a number added if the group already has that name. | PR 7 |
+| 3 | In The Amateurs, do the player limit and waitlist apply per day or to the whole event? | Per day, because players may enter either day. Agreed. | PR 7 |
+| 4 | Who picks the reference tee used for shared scores and hardest-hole tie breaks? | Whoever creates the game, during setup. Any participant can change it. Agreed. | PR 7 |
+| 5 | What does a generated game name look like? | Course and date, such as "Bunker Hills, Sat Jun 12", with a number added if the group already has that name. Agreed. | PR 7 |
 | 6 | In Lone Ranger with a missing player, who is the ranger on the missing player's holes? | The snake or blind score counts as the ranger's score. | PR 15 |
 | 7 | A two-player format has an odd number of players. What happens to the single player? | They can record scores but are unranked, as with a short four-player team. | PR 15 |
 | 8 | In a Nassau, what does a pickup do, and whose hole handicaps place the strokes? | A pickup loses the hole, and two pickups halve it. Strokes follow the hole handicaps of the tee played by the player receiving them. | PR 20 |

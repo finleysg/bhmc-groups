@@ -16,6 +16,7 @@ import {
 	varchar,
 } from "drizzle-orm/mysql-core"
 
+import type { CourseSnapshot } from "../games/games.dto.js"
 import type { DirectoryTeeDto } from "../directory/directory.dto.js"
 
 // After a change, `pnpm --filter api db:generate` writes the migration.
@@ -235,6 +236,82 @@ export const holes = mysqlTable(
 	(table) => [
 		primaryKey({ columns: [table.ratingSetId, table.number] }),
 		unique("holes_rating_set_id_stroke_index").on(table.ratingSetId, table.strokeIndex),
+	],
+)
+
+export const games = mysqlTable(
+	"games",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		groupId: char("group_id", { length: 36 })
+			.notNull()
+			.references(() => groups.id),
+		// Made from the course and date.
+		name: varchar({ length: 100 }).notNull(),
+		// Always a current member of the group, who may not be playing.
+		organizerId: char("organizer_id", { length: 36 })
+			.notNull()
+			.references(() => users.id),
+		// As in courses. Counts changes to the setup, not to who is playing.
+		version: int().notNull().default(1),
+		// A cancelled game keeps its players, in case it is reinstated.
+		cancelledAt: datetime("cancelled_at", { fsp: 3 }),
+		createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+	},
+	(table) => [unique("games_group_id_name").on(table.groupId, table.name)],
+)
+
+/** One day of a game. Players sign up for each round, because some events last two days. */
+export const rounds = mysqlTable(
+	"rounds",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		gameId: char("game_id", { length: 36 })
+			.notNull()
+			.references(() => games.id),
+		// 1 for the first day.
+		number: int().notNull(),
+		courseId: char("course_id", { length: 36 })
+			.notNull()
+			.references(() => courses.id),
+		// The course as it was when it was chosen, so later changes to it don't change the game.
+		course: json().$type<CourseSnapshot>().notNull(),
+		// For hole handicaps that have to be the same for everyone.
+		referenceTee: varchar("reference_tee", { length: 30 }).notNull(),
+		referenceRating: varchar("reference_rating", { length: 30 }).notNull(),
+		// The first tee time.
+		startsAt: datetime("starts_at", { fsp: 3 }).notNull(),
+		playerLimit: int("player_limit"),
+		// Signup closes when the round starts if this is null.
+		signupDeadline: datetime("signup_deadline", { fsp: 3 }),
+	},
+	(table) => [unique("rounds_game_id_number").on(table.gameId, table.number)],
+)
+
+/** A player's answer for a round. Players who haven't answered have no row. */
+export const roundEntries = mysqlTable(
+	"round_entries",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		roundId: char("round_id", { length: 36 })
+			.notNull()
+			.references(() => rounds.id),
+		userId: char("user_id", { length: 36 })
+			.notNull()
+			.references(() => users.id),
+		status: mysqlEnum(["in", "waitlisted", "out"]).notNull(),
+		// The order of signing up, which is the order of the waitlist.
+		sequence: int().notNull(),
+		// For this round only. Changing the profile later doesn't change it.
+		handicapIndex: decimal("handicap_index", { precision: 3, scale: 1, mode: "number" }),
+		// Names in the round's copy of the course. Null when that course doesn't have the player's tee.
+		tee: varchar({ length: 30 }),
+		rating: varchar({ length: 30 }),
+		notes: varchar({ length: 200 }).notNull(),
+	},
+	(table) => [
+		unique("round_entries_round_id_user_id").on(table.roundId, table.userId),
+		index("round_entries_user_id").on(table.userId),
 	],
 )
 
