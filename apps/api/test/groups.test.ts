@@ -209,6 +209,10 @@ describe("privacy", () => {
 				pairings: [],
 				method: "random",
 				interval: 10,
+				id: randomUUID(),
+				playerId: sam.id,
+				hole: 1,
+				value: 4,
 			}
 			for (const outsider of [stranger, invited, former]) {
 				const response = await call(outsider, method, path, body)

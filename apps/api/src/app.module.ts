@@ -14,6 +14,8 @@ import { DirectoryService } from "./directory/directory.service.js"
 import { GamesController, MyGamesController } from "./games/games.controller.js"
 import { GamesService } from "./games/games.service.js"
 import { PairingsService } from "./games/pairings.service.js"
+import { ScoresController } from "./games/scores.controller.js"
+import { ScoresService } from "./games/scores.service.js"
 import { GroupsController, InvitationsController } from "./groups/groups.controller.js"
 import { GroupsService } from "./groups/groups.service.js"
 import { HealthController } from "./health/health.controller.js"
@@ -43,6 +45,7 @@ const validationPipe = new ValidationPipe({
 		DirectoryController,
 		GamesController,
 		MyGamesController,
+		ScoresController,
 	],
 	providers: [
 		DatabaseService,
@@ -56,6 +59,7 @@ const validationPipe = new ValidationPipe({
 		DirectoryService,
 		GamesService,
 		PairingsService,
+		ScoresService,
 		{ provide: APP_GUARD, useClass: OriginGuard },
 		{ provide: APP_GUARD, useClass: SessionGuard },
 		{ provide: APP_PIPE, useValue: validationPipe },

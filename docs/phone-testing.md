@@ -18,14 +18,14 @@ Caddy makes its own certificate authority, and its key stays in a Docker volume 
 
 ## Offline trial
 
-Do this three times: in Safari on an iPhone, from the home screen on the same iPhone, and in Chrome on an Android phone. Safari and the home screen app store their data separately, so each has to be opened online first.
+Do this in Safari on an iPhone and in Chrome on an Android phone. The home screen app opens at the home page, which doesn't link to the trial, so test that once real scoring works offline.
 
-1. Open `https://<mac>.local:3402`. For the home screen run, use **Share > Add to Home Screen**, then open it from there.
-2. Tap **Try offline scoring** and wait for **Ready to use offline**. No account is needed.
+1. Open `https://<mac>.local:3402/trial`.
+2. Wait for **Ready to use offline**. No account is needed.
 3. Turn on airplane mode, and check that Wi-Fi is off too.
 4. Enter 18 holes, including an X.
 5. Force quit the browser or app.
-6. Open the site again, still in airplane mode, and tap **Try offline scoring**.
+6. Open the same address again, still in airplane mode.
 
 ### Without an iPhone
 

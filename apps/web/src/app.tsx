@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, Navigate, Route, Routes, useMatch } from "react-router"
+import { Navigate, Route, Routes, useMatch } from "react-router"
 
 import { FormError } from "@/components/form-message"
 import { Header } from "@/components/header"
@@ -20,6 +20,7 @@ import { GroupPage } from "@/pages/group"
 import { HomePage } from "@/pages/home"
 import { PairingsPage } from "@/pages/pairings"
 import { ProfilePage } from "@/pages/profile"
+import { ScoresPage } from "@/pages/scores"
 import { SignInPage } from "@/pages/sign-in"
 import { TrialPage } from "@/pages/trial"
 
@@ -96,9 +97,6 @@ export function App() {
 							{account.status === "signed-in" && (
 								<SignedInRoutes profile={account.profile} onChange={setProfile} />
 							)}
-							<Link to="/trial" className="mt-6 inline-block font-medium text-primary underline">
-								Try offline scoring
-							</Link>
 						</>
 					)}
 				</main>
@@ -123,6 +121,10 @@ function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) 
 					/>
 					<Route path="/groups/:groupId/games/:gameId/edit" element={<EditGamePage />} />
 					<Route path="/groups/:groupId/games/:gameId/pairings" element={<PairingsPage />} />
+					<Route
+						path="/groups/:groupId/games/:gameId/rounds/:roundId/scores"
+						element={<ScoresPage playerId={props.profile.id} />}
+					/>
 					<Route path="/courses" element={<CoursesPage />} />
 					<Route path="/courses/new" element={<CourseSearchPage />} />
 					<Route path="/courses/new/manual" element={<ManualCoursePage />} />

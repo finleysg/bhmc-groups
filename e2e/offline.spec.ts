@@ -7,8 +7,7 @@ test("a round entered without a connection is still there after reopening", asyn
 	page,
 	context,
 }) => {
-	await page.goto("/")
-	await page.getByRole("link", { name: "Try offline scoring" }).click()
+	await page.goto("/trial")
 	await expect(page.getByText("Ready to use offline")).toBeVisible()
 
 	await context.setOffline(true)
@@ -22,11 +21,10 @@ test("a round entered without a connection is still there after reopening", asyn
 	await expect(page.getByRole("status")).toContainText("18 of 18 holes saved on this device")
 	await page.close()
 
-	// The home screen app always opens this page, so it must lead back to the scores.
 	const reopened = await context.newPage()
 	await reopened.goto("/")
 	await expect(reopened.getByRole("alert")).toContainText("We couldn't reach the server")
-	await reopened.getByRole("link", { name: "Try offline scoring" }).click()
+	await reopened.goto("/trial")
 	await expect(reopened.getByRole("status")).toContainText("18 of 18 holes")
 	for (const [index, value] of round.entries()) {
 		await expect(

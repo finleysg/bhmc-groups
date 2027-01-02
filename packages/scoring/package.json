@@ -7,6 +7,7 @@
 		"default": "./dist/index.js"
 	},
 	"scripts": {
+		"dev": "tsc --project tsconfig.build.json --watch --preserveWatchOutput",
 		"build": "tsc --project tsconfig.build.json",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run"
