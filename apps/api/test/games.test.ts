@@ -496,6 +496,26 @@ describe("changing the setup", () => {
 	})
 })
 
+test("a game can't be moved into the past, but one that has started can still be changed", async () => {
+	const crew = await newCrew("Pat")
+	const game = await create(crew)
+	const refused = await update(crew, game, { startsAt: "2026-06-12T08:00" }).expect(400)
+	expect(errorMessage(refused)).toContain("still to come")
+	expect(await read(crew, game)).toEqual(game)
+
+	await db
+		.update(rounds)
+		.set({ startsAt: new Date("2026-06-12T13:00:00Z") })
+		.where(eq(rounds.id, game.rounds[0].id))
+	const started = { startsAt: "2026-06-12T08:00", playerLimit: 9, referenceTee: BLUE }
+	const response = await update(crew, game, started).expect(200)
+	expect((response.body as GameDto).rounds[0]).toMatchObject({
+		startsAt: "2026-06-12T13:00:00.000Z",
+		playerLimit: 9,
+		referenceTee: BLUE,
+	})
+})
+
 describe("cancelling and deleting", () => {
 	const cancel = (crew: Crew, game: GameDto, by: Player, cancelled = true) =>
 		call(by, "put", `${pathOf(crew, game)}/cancelled`, { cancelled })

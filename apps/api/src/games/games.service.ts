@@ -119,9 +119,7 @@ export class GamesService {
 		const id = randomUUID()
 		await this.change(async (tx) => {
 			await lockAsMember(tx, groupId, userId)
-			if (round.startsAt <= new Date()) {
-				throw new BadRequestException("Choose a first tee time that is still to come.")
-			}
+			checkStillToCome(round.startsAt)
 			await tx.insert(games).values({
 				id,
 				groupId,
@@ -158,6 +156,8 @@ export class GamesService {
 				.where(and(eq(rounds.gameId, gameId), eq(rounds.number, 1)))
 			const keepsCourse = setup.courseId === current.courseId && !setup.refreshCourse
 			const round = toRow(setup, keepsCourse ? current.course : latest)
+			// Only when it changes, so the rest of the setup can still be changed after play starts.
+			if (round.startsAt.getTime() !== current.startsAt.getTime()) checkStillToCome(round.startsAt)
 			await tx.update(rounds).set(round).where(eq(rounds.id, current.id))
 			await tx
 				.update(games)
@@ -391,6 +391,12 @@ async function clearMissingTees(tx: Transaction, roundId: string, course: Course
 	for (const { id, tee, rating } of entries) {
 		if (!tee || !rating || findTee(course, { tee, rating })) continue
 		await tx.update(roundEntries).set({ tee: null, rating: null }).where(eq(roundEntries.id, id))
+	}
+}
+
+function checkStillToCome(startsAt: Date): void {
+	if (startsAt <= new Date()) {
+		throw new BadRequestException("Choose a first tee time that is still to come.")
 	}
 }
 
