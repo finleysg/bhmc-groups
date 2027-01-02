@@ -11,6 +11,9 @@ type Round = typeof rounds.$inferSelect
 export const signupIsOpen = ({ signupDeadline, startsAt }: Round) =>
 	new Date() < (signupDeadline ?? startsAt)
 
+/** What a player's entry becomes when they drop out. Their slot in a pairing stays empty. */
+export const OUT = { status: "out", pairingId: null, slot: null } as const
+
 export async function hasPlace(tx: Transaction, round: Round): Promise<boolean> {
 	return (await placesLeft(tx, round)) > 0
 }
@@ -59,7 +62,7 @@ export async function leaveGames(
 		)
 		.where(and(eq(games.groupId, groupId), gt(rounds.startsAt, new Date())))
 	for (const { round, entryId } of upcoming) {
-		await tx.update(roundEntries).set({ status: "out" }).where(eq(roundEntries.id, entryId))
+		await tx.update(roundEntries).set(OUT).where(eq(roundEntries.id, entryId))
 		await fillPlaces(tx, round)
 	}
 	await tx

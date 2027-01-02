@@ -9,27 +9,41 @@ import {
 	api,
 	errorMessage,
 	type GroupSummary,
+	type MyGame,
 	OFFLINE_MESSAGE,
 	type Profile,
 	type ReceivedInvitation,
 } from "@/lib/api"
+import { formatTeeTime, formatTime } from "@/lib/game-format"
 import { useRequest } from "@/lib/use-request"
 
 type Home =
 	| { status: "loading" }
 	| { status: "failed"; message: string }
-	| { status: "loaded"; groups: GroupSummary[]; invitations: ReceivedInvitation[] }
+	| {
+			status: "loaded"
+			groups: GroupSummary[]
+			invitations: ReceivedInvitation[]
+			games: MyGame[]
+	  }
 
 async function loadHome(): Promise<Home> {
 	try {
-		const [groups, invitations] = await Promise.all([
+		const [groups, invitations, games] = await Promise.all([
 			api.GET("/api/groups"),
 			api.GET("/api/invitations"),
+			api.GET("/api/games"),
 		])
-		if (groups.data && invitations.data) {
-			return { status: "loaded", groups: groups.data, invitations: invitations.data }
+		if (groups.data && invitations.data && games.data) {
+			return {
+				status: "loaded",
+				groups: groups.data,
+				invitations: invitations.data,
+				games: games.data,
+			}
 		}
-		return { status: "failed", message: errorMessage(groups.error ?? invitations.error) }
+		const error = groups.error ?? invitations.error ?? games.error
+		return { status: "failed", message: errorMessage(error) }
 	} catch {
 		return { status: "failed", message: OFFLINE_MESSAGE }
 	}
@@ -45,6 +59,7 @@ export function HomePage({ profile }: { profile: Profile }) {
 
 	return (
 		<div className="flex max-w-md flex-col gap-4">
+			{home.status === "loaded" && home.games.length > 0 && <MyGames games={home.games} />}
 			<h1 className="text-2xl font-bold text-primary">Your groups</h1>
 			{home.status === "loading" && <p role="status">Loading…</p>}
 			{home.status === "failed" && (
@@ -105,6 +120,39 @@ export function HomePage({ profile }: { profile: Profile }) {
 				</>
 			)}
 		</div>
+	)
+}
+
+/** The games the player is in. Each opens at their pairing once they have one. */
+function MyGames({ games }: { games: MyGame[] }) {
+	return (
+		<section aria-labelledby="my-games" className="flex flex-col gap-2">
+			<h2 id="my-games" className="text-2xl font-bold text-primary">
+				Your games
+			</h2>
+			<ul className="flex flex-col gap-2">
+				{games.map(({ id, groupId, groupName, name, startsAt, teeTime, timeZone }) => (
+					<li key={id}>
+						<Link
+							to={`/groups/${groupId}/games/${id}`}
+							className="flex flex-col rounded-xl border border-primary bg-card p-4 shadow-xs hover:bg-accent"
+						>
+							<span className="font-semibold break-words">{name}</span>
+							<span className="text-sm break-words text-muted-foreground">{groupName}</span>
+							<span className="text-sm">
+								{teeTime ? (
+									<>
+										You tee off at <strong>{formatTeeTime(teeTime, timeZone)}</strong>
+									</>
+								) : (
+									`First tee ${formatTime(startsAt, timeZone)}`
+								)}
+							</span>
+						</Link>
+					</li>
+				))}
+			</ul>
+		</section>
 	)
 }
 

@@ -284,8 +284,25 @@ export const rounds = mysqlTable(
 		playerLimit: int("player_limit"),
 		// Signup closes when the round starts if this is null.
 		signupDeadline: datetime("signup_deadline", { fsp: 3 }),
+		// 1 when players don't play in teams, or 2 or 4.
+		teamSize: int("team_size").notNull().default(1),
+		// As in courses. Counts changes to the pairings.
+		pairingsVersion: int("pairings_version").notNull().default(1),
 	},
 	(table) => [unique("rounds_game_id_number").on(table.gameId, table.number)],
+)
+
+/** Players who start together. Its players are in round_entries. */
+export const pairings = mysqlTable(
+	"pairings",
+	{
+		id: char({ length: 36 }).primaryKey(),
+		roundId: char("round_id", { length: 36 })
+			.notNull()
+			.references(() => rounds.id),
+		startsAt: datetime("starts_at", { fsp: 3 }).notNull(),
+	},
+	(table) => [index("pairings_round_id_starts_at").on(table.roundId, table.startsAt)],
 )
 
 /** A player's answer for a round. Players who haven't answered have no row. */
@@ -308,9 +325,15 @@ export const roundEntries = mysqlTable(
 		tee: varchar({ length: 30 }),
 		rating: varchar({ length: 30 }),
 		notes: varchar({ length: 200 }).notNull(),
+		// Only for players who are in.
+		pairingId: char("pairing_id", { length: 36 }).references(() => pairings.id),
+		// 0 to 3, the player's place in the pairing's order. A pairing is one team of four, or slots 0
+		// and 1 are one team of two and slots 2 and 3 are another. Gaps are missing players.
+		slot: int(),
 	},
 	(table) => [
 		unique("round_entries_round_id_user_id").on(table.roundId, table.userId),
+		unique("round_entries_pairing_id_slot").on(table.pairingId, table.slot),
 		index("round_entries_user_id").on(table.userId),
 	],
 )

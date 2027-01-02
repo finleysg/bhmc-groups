@@ -14,10 +14,11 @@ import {
 	errorMessage,
 	type Game,
 	type Group,
+	type Pairing,
 	type Profile,
 	type TeeChoice,
 } from "@/lib/api"
-import { formatPlayers, formatTee, formatTime } from "@/lib/game-format"
+import { formatPlayers, formatTee, formatTeeTime, formatTime } from "@/lib/game-format"
 import { formatIndex, parseIndex } from "@/lib/profile-format"
 import { useRequest } from "@/lib/use-request"
 
@@ -64,6 +65,7 @@ function LoadedGame({ game: loaded, ...rest }: Omit<Props, "onChange">) {
 			{game.cancelled && (
 				<p className="border-l-4 border-destructive pl-3 font-semibold">This game is cancelled.</p>
 			)}
+			{!game.cancelled && <MyPairingCard {...props} />}
 			<Card>
 				<CardContent className="flex flex-col gap-3">
 					<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -75,6 +77,9 @@ function LoadedGame({ game: loaded, ...rest }: Omit<Props, "onChange">) {
 								: "At the first tee time"}
 						</Detail>
 						<Detail label="Reference tee">{formatTee(round.referenceTee)}</Detail>
+						{round.teamSize > 1 && (
+							<Detail label="Teams">{round.teamSize === 2 ? "Of two" : "Of four"}</Detail>
+						)}
 						<Detail label="Organizer">{organizer?.name}</Detail>
 					</dl>
 					{canChange && (
@@ -85,6 +90,7 @@ function LoadedGame({ game: loaded, ...rest }: Omit<Props, "onChange">) {
 				</CardContent>
 			</Card>
 			{!game.cancelled && <MyAnswerCard {...props} />}
+			<PairingsCard {...props} />
 			<PlayersCard {...props} />
 			{canChange && <AddPlayerCard {...props} />}
 			{isOwner && !game.cancelled && <OrganizerCard {...props} />}
@@ -101,6 +107,102 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 		</>
 	)
 }
+
+/** First on the page, so it's the first thing a player sees when they get to the course. */
+function MyPairingCard(props: Props) {
+	const [round] = props.game.rounds
+	const mine = round.pairings.find(({ slots }) => slots.includes(props.profile.id))
+	if (!mine) return null
+	return (
+		<Card className="border-primary">
+			<CardHeader>
+				<CardTitle>
+					<h2>Your pairing</h2>
+				</CardTitle>
+			</CardHeader>
+			<CardContent>
+				<PairingDetails {...props} pairing={mine} showTees />
+			</CardContent>
+		</Card>
+	)
+}
+
+function PairingsCard(props: Props) {
+	const { game, group } = props
+	const { pairings } = game.rounds[0]
+	const canChange = game.canManage && !game.cancelled
+	if (pairings.length === 0 && !canChange) return null
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>
+					<h2>Pairings</h2>
+				</CardTitle>
+			</CardHeader>
+			<CardContent className="flex flex-col gap-4">
+				{pairings.length > 0 ? (
+					<ol className="divide-y">
+						{pairings.map((pairing) => (
+							<li key={pairing.id} className="py-3">
+								<PairingDetails {...props} pairing={pairing} />
+							</li>
+						))}
+					</ol>
+				) : (
+					<p className="text-sm">There are no pairings yet.</p>
+				)}
+				{canChange && (
+					<Button asChild variant="outline" className="self-start">
+						<Link to={`/groups/${group.id}/games/${game.id}/pairings`}>
+							{pairings.length > 0 ? "Change pairings" : "Make pairings"}
+						</Link>
+					</Button>
+				)}
+			</CardContent>
+		</Card>
+	)
+}
+
+function PairingDetails({
+	game,
+	profile,
+	pairing: { startsAt, slots },
+	showTees = false,
+}: Props & { pairing: Pairing; showTees?: boolean }) {
+	const { entries, teamSize, timeZone } = game.rounds[0]
+	const teams = (teamSize === 2 ? [slots.slice(0, 2), slots.slice(2)] : [slots])
+		.map((team) => team.flatMap((id) => entries.find(({ playerId }) => playerId === id) ?? []))
+		.filter((team) => team.length > 0)
+	return (
+		<>
+			<p className="text-lg font-semibold">{formatTeeTime(startsAt, timeZone)}</p>
+			{teams.length === 0 && <p className="text-sm text-muted-foreground">No players yet</p>}
+			{teams.map((team, i) => (
+				<div key={i} className="mt-1">
+					{teamSize === 2 && <p className="text-sm text-muted-foreground">Team {i + 1}</p>}
+					<ul>
+						{team.map(({ playerId, name, tee, handicapIndex }) => (
+							<li key={playerId} className="break-words">
+								<span className={playerId === profile.id ? "font-semibold" : undefined}>
+									{name}
+									{playerId === profile.id && " (you)"}
+								</span>
+								{showTees && (
+									<span className="block text-sm text-muted-foreground">
+										{formatTeeAndIndex(tee, handicapIndex)}
+									</span>
+								)}
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</>
+	)
+}
+
+const formatTeeAndIndex = (tee: TeeChoice | null, handicapIndex: number | null) =>
+	`${tee ? formatTee(tee) : "Needs a tee"} · ${handicapIndex === null ? "No index" : `Index ${formatIndex(handicapIndex)}`}`
 
 interface Answer {
 	status: "in" | "out"
@@ -341,10 +443,7 @@ function PlayerRow({ entry, ...props }: Props & { entry: Entry }) {
 					{playerId === profile.id && " (you)"}
 				</p>
 				{status !== "out" && (
-					<p className="text-sm text-muted-foreground">
-						{tee ? formatTee(tee) : "Needs a tee"} ·{" "}
-						{handicapIndex === null ? "No index" : `Index ${formatIndex(handicapIndex)}`}
-					</p>
+					<p className="text-sm text-muted-foreground">{formatTeeAndIndex(tee, handicapIndex)}</p>
 				)}
 				{notes && <p className="text-sm break-words">{notes}</p>}
 			</div>

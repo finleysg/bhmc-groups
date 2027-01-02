@@ -1973,6 +1973,252 @@
 					"Games"
 				]
 			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/pairings": {
+			"put": {
+				"operationId": "GamesController_changePairings",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "roundId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ChangePairingsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/pairings/generate": {
+			"post": {
+				"operationId": "GamesController_makePairings",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "roundId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MakePairingsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/games": {
+			"get": {
+				"operationId": "MyGamesController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/MyGameDto"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"MyGames"
+				]
+			}
 		}
 	},
 	"info": {
@@ -2770,6 +3016,15 @@
 								"$ref": "#/components/schemas/TeeChoiceDto"
 							}
 						]
+					},
+					"teamSize": {
+						"type": "number",
+						"enum": [
+							1,
+							2,
+							4
+						],
+						"description": "1 when players don't play in teams"
 					}
 				},
 				"required": [
@@ -2777,7 +3032,8 @@
 					"startsAt",
 					"playerLimit",
 					"signupDeadline",
-					"referenceTee"
+					"referenceTee",
+					"teamSize"
 				]
 			},
 			"EntryDto": {
@@ -2823,6 +3079,33 @@
 					"handicapIndex",
 					"tee",
 					"notes"
+				]
+			},
+			"PairingDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "The tee time, as an ISO 8601 time in UTC"
+					},
+					"slots": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"nullable": true
+						},
+						"minItems": 4,
+						"maxItems": 4,
+						"description": "Player IDs in playing order, with null for an empty slot. In teams of two, the first two are one team and the last two are the other"
+					}
+				},
+				"required": [
+					"id",
+					"startsAt",
+					"slots"
 				]
 			},
 			"RoundDto": {
@@ -2874,6 +3157,25 @@
 						"items": {
 							"$ref": "#/components/schemas/EntryDto"
 						}
+					},
+					"teamSize": {
+						"type": "number",
+						"enum": [
+							1,
+							2,
+							4
+						],
+						"description": "1 when players don't play in teams"
+					},
+					"pairings": {
+						"description": "In order of tee time",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PairingDto"
+						}
+					},
+					"pairingsVersion": {
+						"type": "number"
 					}
 				},
 				"required": [
@@ -2887,7 +3189,10 @@
 					"playerLimit",
 					"signupDeadline",
 					"signupOpen",
-					"entries"
+					"entries",
+					"teamSize",
+					"pairings",
+					"pairingsVersion"
 				]
 			},
 			"GameDto": {
@@ -2959,6 +3264,15 @@
 							}
 						]
 					},
+					"teamSize": {
+						"type": "number",
+						"enum": [
+							1,
+							2,
+							4
+						],
+						"description": "1 when players don't play in teams"
+					},
 					"refreshCourse": {
 						"type": "boolean",
 						"description": "Whether to copy the course again, to get changes made since it was chosen"
@@ -2974,6 +3288,7 @@
 					"playerLimit",
 					"signupDeadline",
 					"referenceTee",
+					"teamSize",
 					"refreshCourse",
 					"version"
 				]
@@ -3036,6 +3351,122 @@
 					"tee",
 					"handicapIndex",
 					"notes"
+				]
+			},
+			"PairingChangeDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"nullable": true,
+						"description": "Null for a new pairing"
+					},
+					"time": {
+						"type": "string",
+						"description": "The tee time where the course is, such as 08:10"
+					},
+					"slots": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"nullable": true
+						},
+						"minItems": 4,
+						"maxItems": 4,
+						"description": "Player IDs in playing order, with null for an empty slot. In teams of two, the first two are one team and the last two are the other"
+					}
+				},
+				"required": [
+					"id",
+					"time",
+					"slots"
+				]
+			},
+			"ChangePairingsDto": {
+				"type": "object",
+				"properties": {
+					"pairings": {
+						"description": "All of them. Any others are removed",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PairingChangeDto"
+						}
+					},
+					"version": {
+						"type": "number",
+						"description": "The pairingsVersion that the changes were made to"
+					}
+				},
+				"required": [
+					"pairings",
+					"version"
+				]
+			},
+			"MakePairingsDto": {
+				"type": "object",
+				"properties": {
+					"method": {
+						"type": "string",
+						"enum": [
+							"random",
+							"abcd"
+						],
+						"description": "abcd is only for teams of four"
+					},
+					"interval": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 60,
+						"description": "Minutes between tee times"
+					},
+					"version": {
+						"type": "number",
+						"description": "The pairingsVersion that these replace"
+					}
+				},
+				"required": [
+					"method",
+					"interval",
+					"version"
+				]
+			},
+			"MyGameDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"groupId": {
+						"type": "string"
+					},
+					"groupName": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "The first tee time, as an ISO 8601 time in UTC"
+					},
+					"teeTime": {
+						"type": "string",
+						"nullable": true,
+						"description": "The player's own tee time, as an ISO 8601 time in UTC. Null until they're paired"
+					},
+					"timeZone": {
+						"type": "string",
+						"description": "An IANA name, for showing the times"
+					}
+				},
+				"required": [
+					"id",
+					"groupId",
+					"groupName",
+					"name",
+					"startsAt",
+					"teeTime",
+					"timeZone"
 				]
 			}
 		}

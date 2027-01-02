@@ -145,3 +145,89 @@ test("players sign up for a game, and the waitlist moves up", async ({ page, bro
 	await sam.context().close()
 	await alex.context().close()
 })
+
+test("the organizer makes pairings, and a player finds theirs from the home page", async ({
+	page,
+	browser,
+	isMobile,
+}) => {
+	page.on("dialog", (dialog) => void dialog.accept())
+	await newPlayer(page, "Pat Smith")
+	const group = await post<{ id: string }>(page, "/groups", { name: unique("Crew") })
+	const course = await post<{ id: string }>(page, "/courses", {
+		groupId: group.id,
+		name: unique("Pines"),
+		city: "Springfield",
+		state: "MN",
+		timeZone: "America/Chicago",
+		tees: [tee("White")],
+	})
+	const email = newEmail()
+	await post(page, `/groups/${group.id}/invitations`, { email })
+	const sam = await (
+		await browser.newContext({ isMobile, viewport: page.viewportSize() })
+	).newPage()
+	await newPlayer(sam, "Sam Jones", email)
+	await sam.getByRole("button", { name: "Join" }).click()
+	await expect(sam.getByText("No games coming up.")).toBeVisible()
+
+	await page.goto(`/groups/${group.id}/games/new`)
+	await page.getByLabel("Course", { exact: true }).selectOption(course.id)
+	await page.getByLabel("Reference tee").selectOption("White (Men)")
+	await page.getByLabel("Date and first tee time").fill("2100-06-12T08:00")
+	await page.getByLabel("Teams").selectOption("Teams of four")
+	await page.getByRole("button", { name: "Create game" }).click()
+	await expect(page.getByText("Of four")).toBeVisible()
+	const gameUrl = page.url()
+	for (const [player, index] of [
+		[page, "4.1"],
+		[sam, "12.3"],
+	] as const) {
+		await player.goto(gameUrl)
+		await player.getByLabel("Tee", { exact: true }).selectOption("White (Men)")
+		await player.getByLabel("Handicap index for this game").fill(index)
+		await player.getByRole("button", { name: "I'm in" }).click()
+		await expect(player.getByRole("heading", { name: "You're in" })).toBeVisible()
+	}
+	await sam.goto("/")
+	await expect(sam.getByRole("region", { name: "Your games" })).toContainText(
+		"First tee Sat, Jun 12, 2100, 8:00 AM",
+	)
+
+	await page.reload()
+	await page.getByRole("link", { name: "Make pairings" }).click()
+	await expect(page.getByRole("region", { name: "Not in a pairing" })).toContainText(
+		"Sam Jones (12.3)",
+	)
+	await page.getByRole("button", { name: "ABCD" }).click()
+	const first = page.getByRole("group", { name: "Pairing 1" })
+	const second = page.getByRole("group", { name: "Pairing 2" })
+	const chosen = (group: typeof first, label: string) =>
+		group.getByLabel(label).locator("option:checked")
+	await expect(chosen(first, "Player 1")).toHaveText("Pat Smith (4.1)")
+	await expect(chosen(first, "Player 2")).toHaveText("Sam Jones (12.3)")
+
+	// Swaps the two, then moves Sam to a pairing of their own.
+	await first.getByLabel("Player 1").selectOption("Sam Jones (12.3)")
+	await expect(chosen(first, "Player 2")).toHaveText("Pat Smith (4.1)")
+	await page.getByRole("button", { name: "Add a pairing" }).click()
+	await second.getByLabel("Tee time").fill("07:50")
+	await second.getByLabel("Player 1").selectOption("Sam Jones (12.3)")
+	await expect(chosen(first, "Player 1")).toHaveText("Empty")
+	await page.getByRole("button", { name: "Save pairings" }).click()
+	await expect(page.getByRole("alert")).toContainText("before the first tee time")
+	await second.getByLabel("Tee time").fill("08:10")
+	await page.getByRole("button", { name: "Save pairings" }).click()
+	await expect(page.getByRole("heading", { name: "Your pairing" })).toBeVisible()
+	await expect(page.getByText("Pat Smith (you)").first()).toBeVisible()
+
+	await sam.reload()
+	await sam.getByRole("link", { name: "You tee off at 8:10 AM" }).click()
+	await expect(sam.getByRole("heading", { name: "Your pairing" })).toBeInViewport()
+	await expect(sam.getByText("White (Men) · Index 12.3").first()).toBeInViewport()
+	await page.getByRole("link", { name: "Change pairings" }).click()
+	await expect(first).toBeVisible()
+	await sam.goto("/")
+	await expect(sam.getByText("You tee off at")).toBeVisible()
+	await sam.context().close()
+})

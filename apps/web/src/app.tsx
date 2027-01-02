@@ -18,6 +18,7 @@ import { GamePage } from "@/pages/game"
 import { EditGamePage, NewGamePage } from "@/pages/game-form"
 import { GroupPage } from "@/pages/group"
 import { HomePage } from "@/pages/home"
+import { PairingsPage } from "@/pages/pairings"
 import { ProfilePage } from "@/pages/profile"
 import { SignInPage } from "@/pages/sign-in"
 import { TrialPage } from "@/pages/trial"
@@ -121,6 +122,7 @@ function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) 
 						element={<GamePage profile={props.profile} />}
 					/>
 					<Route path="/groups/:groupId/games/:gameId/edit" element={<EditGamePage />} />
+					<Route path="/groups/:groupId/games/:gameId/pairings" element={<PairingsPage />} />
 					<Route path="/courses" element={<CoursesPage />} />
 					<Route path="/courses/new" element={<CourseSearchPage />} />
 					<Route path="/courses/new/manual" element={<ManualCoursePage />} />
