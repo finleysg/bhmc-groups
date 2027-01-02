@@ -54,6 +54,7 @@ function LoadedGame({ game: loaded, ...rest }: Omit<Props, "onChange">) {
 	const organizer = group.members.find(({ id }) => id === game.organizerId)
 	const canChange = game.canManage && !game.cancelled
 	const isOwner = [game.organizerId, group.creatorId].includes(profile.id)
+	const scoresPath = `/groups/${group.id}/games/${game.id}/rounds/${round.id}/scores`
 	return (
 		<div className="flex max-w-md flex-col gap-4">
 			<div>
@@ -64,6 +65,18 @@ function LoadedGame({ game: loaded, ...rest }: Omit<Props, "onChange">) {
 			</div>
 			{game.cancelled && (
 				<p className="border-l-4 border-destructive pl-3 font-semibold">This game is cancelled.</p>
+			)}
+			{!game.cancelled && round.entries.some(({ status }) => status === "in") && (
+				<div className="flex flex-wrap gap-2">
+					{game.canManage && (
+						<Button asChild size="lg">
+							<Link to={scoresPath}>Enter scores</Link>
+						</Button>
+					)}
+					<Button asChild size="lg" variant="outline">
+						<Link to={`${scoresPath}?view=leaderboard`}>Leaderboard</Link>
+					</Button>
+				</div>
 			)}
 			{!game.cancelled && <MyPairingCard {...props} />}
 			<Card>

@@ -24,8 +24,13 @@ export default defineConfig({
 	],
 	webServer: {
 		command: "pnpm start",
-		// Without the key, so tests never use up the real course directory's daily limit.
-		env: { PORT, GOLF_COURSE_API_KEY: "" },
+		env: {
+			PORT,
+			// Without the key, so tests never use up the real course directory's daily limit.
+			GOLF_COURSE_API_KEY: "",
+			// Reads each player's address from X-Forwarded-For (see e2e/sign-in.ts).
+			PROXY_HOPS: "1",
+		},
 		url: `http://localhost:${PORT}/api/health`,
 	},
 })

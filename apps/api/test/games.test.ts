@@ -18,6 +18,7 @@ import {
 	pairings,
 	roundEntries,
 	rounds,
+	scoreChanges,
 	sessions,
 	users,
 } from "../src/database/schema.js"
@@ -28,6 +29,7 @@ import type {
 	GameSummaryDto,
 	PairingChangeDto,
 } from "../src/games/games.dto.js"
+import type { ChangeScoreDto, HoleScoreDto, ScoreboardDto } from "../src/games/scores.dto.js"
 import { createDatabase, startApp } from "./support.js"
 
 const HOUR = 60 * 60_000
@@ -893,4 +895,167 @@ test("a player's own list has the games they're in, from all groups, with their 
 		},
 	])
 	expect((await call(sam, "get", "/games").expect(200)).body).toEqual([])
+})
+
+describe("scores", () => {
+	const pathTo = (crew: Crew, game: GameDto) =>
+		`${pathOf(crew, game)}/rounds/${game.rounds[0].id}/scores`
+	const readScores = async (crew: Crew, game: GameDto, by = crew.players[0]) =>
+		(await call(by, "get", pathTo(crew, game)).expect(200)).body as ScoreboardDto
+	const score = (
+		crew: Crew,
+		game: GameDto,
+		by: Player,
+		change: Partial<Record<keyof ChangeScoreDto, unknown>>,
+	) =>
+		call(by, "post", pathTo(crew, game), {
+			id: randomUUID(),
+			playerId: by.id,
+			hole: 1,
+			version: 0,
+			...change,
+		})
+	/** Scores the first hole of a player, as the scoreboard has it. */
+	const first = async (crew: Crew, game: GameDto, player: Player) =>
+		(await readScores(crew, game)).cards.find(({ playerId }) => playerId === player.id)?.scores[0]
+
+	/** Pat organizes without playing, Sam and Alex are in, and Jo is only in the group. */
+	async function newRound() {
+		const crew = await newCrew("Pat", "Sam", "Alex", "Jo")
+		const game = await create(crew)
+		const [pat, sam, alex, jo] = crew.players
+		for (const player of [sam, alex]) await answer(crew, game, player, IN).expect(200)
+		return { crew, game, pat, sam, alex, jo }
+	}
+
+	test("start unplayed, and keep strokes, pickups, and cleared holes apart", async () => {
+		const { crew, game, sam, alex, jo } = await newRound()
+		const before = await readScores(crew, game, jo)
+		expect(before.game.canManage).toBe(false)
+		expect(before.tees).toEqual(crew.course.tees)
+		const unplayed = Array<HoleScoreDto>(18).fill({ value: "unplayed", version: 0 })
+		expect(before.cards).toEqual([
+			{ playerId: sam.id, scores: unplayed },
+			{ playerId: alex.id, scores: unplayed },
+		])
+
+		// One player keeps score for another.
+		const saved = await score(crew, game, sam, { playerId: alex.id, hole: 1, value: 5 }).expect(200)
+		expect(saved.body).toEqual({ value: 5, version: 1 })
+		await score(crew, game, sam, { playerId: alex.id, hole: 2, value: "pickup" }).expect(200)
+		await score(crew, game, sam, { playerId: alex.id, hole: 18, value: 3 }).expect(200)
+		await score(crew, game, sam, {
+			playerId: alex.id,
+			hole: 18,
+			value: "unplayed",
+			version: 1,
+		}).expect(200)
+		const after = await readScores(crew, game, jo)
+		expect(after.cards[0].scores).toEqual(unplayed)
+		expect(after.cards[1].scores).toEqual([
+			{ value: 5, version: 1 },
+			{ value: "pickup", version: 1 },
+			...unplayed.slice(3),
+			{ value: "unplayed", version: 2 },
+		])
+	})
+
+	test("a change that is sent again is made once", async () => {
+		const { crew, game, sam } = await newRound()
+		const change = { id: randomUUID(), value: 5 }
+		const responses = await Promise.all([
+			score(crew, game, sam, change),
+			score(crew, game, sam, change),
+		])
+		for (const { status, body } of responses) {
+			expect([status, body]).toEqual([200, { value: 5, version: 1 }])
+		}
+		await score(crew, game, sam, { value: 4, version: 1 }).expect(200)
+		// Arriving late doesn't bring the old score back.
+		expect((await score(crew, game, sam, change).expect(200)).body).toEqual({
+			value: 5,
+			version: 1,
+		})
+		expect(await first(crew, game, sam)).toEqual({ value: 4, version: 2 })
+		expect(await db.select().from(scoreChanges)).toHaveLength(2)
+		await score(crew, game, sam, { ...change, hole: 2 }).expect(400)
+	})
+
+	test("a change to a score that the player hadn't seen is refused, unless they agree", async () => {
+		const { crew, game, sam, alex } = await newRound()
+		const both = await Promise.all([
+			score(crew, game, sam, { value: 5 }),
+			score(crew, game, alex, { playerId: sam.id, value: 6 }),
+		])
+		expect(both.map(({ status }) => status).sort()).toEqual([200, 409])
+		const current = await first(crew, game, sam)
+		expect(current).toEqual({ value: both[0].status === 200 ? 5 : 6, version: 1 })
+		const same = await score(crew, game, alex, { playerId: sam.id, value: current?.value })
+		expect([same.status, same.body]).toEqual([200, current])
+	})
+
+	test("records who made each change, and whether they were the organizer", async () => {
+		const { crew, game, pat, sam } = await newRound()
+		await score(crew, game, sam, { value: 5 }).expect(200)
+		await score(crew, game, pat, { playerId: sam.id, value: 6, version: 1 }).expect(200)
+		const changes = await db.select().from(scoreChanges).orderBy(scoreChanges.version)
+		expect(changes).toMatchObject([
+			{ hole: 1, status: "strokes", strokes: 5, version: 1, changedBy: sam.id, byOrganizer: false },
+			{ hole: 1, status: "strokes", strokes: 6, version: 2, changedBy: pat.id, byOrganizer: true },
+		])
+	})
+
+	test("can be changed only by the organizer and players who are in", async () => {
+		const { crew, game, pat, sam, jo } = await newRound()
+		const outsider = (await newCrew("Lee")).players[0]
+		await call(outsider, "get", pathTo(crew, game)).expect(404)
+		await score(crew, game, outsider, { playerId: sam.id, value: 4 }).expect(404)
+		await score(crew, game, jo, { playerId: sam.id, value: 4 }).expect(403)
+		const notIn = await score(crew, game, pat, { playerId: jo.id, value: 4 }).expect(409)
+		expect(errorMessage(notIn)).toContain("isn't in this game")
+
+		// A round of another game, even in the same group.
+		const other = await create(crew)
+		const wrongRound = `${pathOf(crew, game)}/rounds/${other.rounds[0].id}/scores`
+		await call(pat, "get", wrongRound).expect(404)
+		const body = { id: randomUUID(), playerId: sam.id, hole: 1, value: 4, version: 0 }
+		await call(pat, "post", wrongRound, body).expect(409)
+
+		await call(pat, "put", `${pathOf(crew, game)}/cancelled`, { cancelled: true }).expect(200)
+		await score(crew, game, sam, { value: 4 }).expect(409)
+		expect(await first(crew, game, sam)).toEqual({ value: "unplayed", version: 0 })
+	})
+
+	test.each([
+		{ value: 0 },
+		{ value: 19 },
+		{ value: 4.5 },
+		{ value: "4" },
+		{ value: null },
+		{ value: 4, hole: 0 },
+		{ value: 4, hole: 19 },
+		{ value: 4, id: "1" },
+	])("%j is refused", async (change) => {
+		const { crew, game, sam } = await newRound()
+		await score(crew, game, sam, change).expect(400)
+	})
+
+	test("stay with the player through new pairings and dropping out, and go with the game", async () => {
+		const { crew, game, pat, sam } = await newRound()
+		await score(crew, game, sam, { value: 5 }).expect(200)
+		await call(pat, "post", `${pathOf(crew, game)}/rounds/${game.rounds[0].id}/pairings/generate`, {
+			method: "random",
+			interval: 10,
+			version: 1,
+		}).expect(200)
+		expect(await first(crew, game, sam)).toEqual({ value: 5, version: 1 })
+		await answer(crew, game, sam, OUT).expect(200)
+		expect(await first(crew, game, sam)).toBeUndefined()
+		await answer(crew, game, sam, IN).expect(200)
+		expect(await first(crew, game, sam)).toEqual({ value: 5, version: 1 })
+
+		await call(pat, "put", `${pathOf(crew, game)}/cancelled`, { cancelled: true }).expect(200)
+		await call(pat, "delete", pathOf(crew, game)).expect(204)
+		expect(await db.select().from(scoreChanges)).toEqual([])
+	})
 })

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Not inside .sunlight, which is always light. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.sunlight, .sunlight *)));
 
 /*
  * Token names match bhmc.org and admin.bhmc.org (finleysg/bhmc-admin), so components can be copied
@@ -100,6 +101,26 @@
 	--accent-cta-foreground: 23 40% 10%;
 	--header: 184 47% 8%;
 	--header-foreground: 184 20% 88%;
+}
+
+/*
+ * For screens used on the course. Every text color is at least 7:1 against its background, even when
+ * the rest of the site is dark.
+ */
+.sunlight {
+	--background: 0 0% 100%;
+	--foreground: 184 40% 10%;
+	--card: 0 0% 100%;
+	--card-foreground: 184 40% 10%;
+	--primary: 184 78% 18%;
+	--primary-foreground: 0 0% 100%;
+	--accent: 184 40% 94%;
+	--accent-foreground: 184 40% 10%;
+	--muted-foreground: 184 16% 28%;
+	--destructive: 0 84% 30%;
+	--border: 184 16% 45%;
+	--input: 184 16% 45%;
+	--ring: 184 78% 18%;
 }
 
 html[data-text-size="larger"] {

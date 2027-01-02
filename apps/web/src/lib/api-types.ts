@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScoresController_read"];
+        put?: never;
+        post: operations["ScoresController_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -791,6 +807,34 @@ export interface components {
             teeTime: string | null;
             /** @description An IANA name, for showing the times */
             timeZone: string;
+        };
+        HoleScoreDto: {
+            /** @description Gross strokes, or why there are none */
+            value: number | ("pickup" | "unplayed");
+            /** @description How many times this score has changed */
+            version: number;
+        };
+        CardDto: {
+            playerId: string;
+            /** @description All 18, in order */
+            scores: components["schemas"]["HoleScoreDto"][];
+        };
+        ScoreboardDto: {
+            game: components["schemas"]["GameDto"];
+            /** @description The tees of the round's own copy of its course */
+            tees: components["schemas"]["TeeDto"][];
+            /** @description For each player who is in, in signup order */
+            cards: components["schemas"]["CardDto"][];
+        };
+        ChangeScoreDto: {
+            /** @description A new UUID for each change. Keep it when sending a change again */
+            id: string;
+            playerId: string;
+            hole: number;
+            /** @description Gross strokes, or why there are none */
+            value: number | ("pickup" | "unplayed");
+            /** @description The version of the score that the player saw when changing it */
+            version: number;
         };
     };
     responses: never;
@@ -2402,6 +2446,112 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    ScoresController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreboardDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    ScoresController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+                roundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeScoreDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoleScoreDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2219,6 +2219,176 @@
 					"MyGames"
 				]
 			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/scores": {
+			"get": {
+				"operationId": "ScoresController_read",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "roundId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ScoreboardDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Scores"
+				]
+			},
+			"post": {
+				"operationId": "ScoresController_change",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "roundId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ChangeScoreDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HoleScoreDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Scores"
+				]
+			}
 		}
 	},
 	"info": {
@@ -3467,6 +3637,127 @@
 					"startsAt",
 					"teeTime",
 					"timeZone"
+				]
+			},
+			"HoleScoreDto": {
+				"type": "object",
+				"properties": {
+					"value": {
+						"oneOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 18
+							},
+							{
+								"type": "string",
+								"enum": [
+									"pickup",
+									"unplayed"
+								]
+							}
+						],
+						"description": "Gross strokes, or why there are none"
+					},
+					"version": {
+						"type": "number",
+						"description": "How many times this score has changed"
+					}
+				},
+				"required": [
+					"value",
+					"version"
+				]
+			},
+			"CardDto": {
+				"type": "object",
+				"properties": {
+					"playerId": {
+						"type": "string"
+					},
+					"scores": {
+						"description": "All 18, in order",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/HoleScoreDto"
+						}
+					}
+				},
+				"required": [
+					"playerId",
+					"scores"
+				]
+			},
+			"ScoreboardDto": {
+				"type": "object",
+				"properties": {
+					"game": {
+						"$ref": "#/components/schemas/GameDto"
+					},
+					"tees": {
+						"description": "The tees of the round's own copy of its course",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TeeDto"
+						}
+					},
+					"cards": {
+						"description": "For each player who is in, in signup order",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/CardDto"
+						}
+					}
+				},
+				"required": [
+					"game",
+					"tees",
+					"cards"
+				]
+			},
+			"ChangeScoreDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A new UUID for each change. Keep it when sending a change again"
+					},
+					"playerId": {
+						"type": "string"
+					},
+					"hole": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 18
+					},
+					"value": {
+						"oneOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 18
+							},
+							{
+								"type": "string",
+								"enum": [
+									"pickup",
+									"unplayed"
+								]
+							}
+						],
+						"description": "Gross strokes, or why there are none"
+					},
+					"version": {
+						"type": "number",
+						"description": "The version of the score that the player saw when changing it"
+					}
+				},
+				"required": [
+					"id",
+					"playerId",
+					"hole",
+					"value",
+					"version"
 				]
 			}
 		}

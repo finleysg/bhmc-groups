@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { emailedCode, newEmail, openNavigation, signIn } from "./sign-in"
+import { emailedCode, newEmail, openNavigation, signIn, useOwnNetwork } from "./sign-in"
 
 // Starts signed out.
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -51,6 +51,7 @@ test("a player signs in, edits their profile, and signs out", async ({ page }) =
 
 test("the code step survives a reload and explains a wrong code", async ({ page }) => {
 	const email = newEmail()
+	await useOwnNetwork(page)
 	await page.goto("/")
 	await page.getByLabel("Email").fill(email)
 	await page.getByRole("button", { name: "Email me a code" }).click()

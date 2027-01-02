@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { randomInt, randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
 
@@ -22,8 +22,15 @@ export async function emailedCode(email: string): Promise<string> {
 	return code
 }
 
+/** Gives a player an address that no other has, because sign-in codes are limited for each one. */
+export async function useOwnNetwork(page: Page) {
+	const address = `10.${[256, 256, 256].map((limit) => randomInt(limit)).join(".")}`
+	await page.setExtraHTTPHeaders({ "X-Forwarded-For": address })
+}
+
 /** Signs in from the sign-in page, up to where a new player is asked for their name. */
 export async function signIn(page: Page, email: string) {
+	await useOwnNetwork(page)
 	await page.getByLabel("Email", { exact: true }).fill(email)
 	await page.getByRole("button", { name: "Email me a code" }).click()
 	const code = page.getByLabel("Code")

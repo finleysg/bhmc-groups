@@ -20,6 +20,8 @@ export type Round = components["schemas"]["RoundDto"]
 export type Entry = components["schemas"]["EntryDto"]
 export type TeeChoice = components["schemas"]["TeeChoiceDto"]
 export type Hole = components["schemas"]["HoleDto"]
+export type Scoreboard = components["schemas"]["ScoreboardDto"]
+export type HoleScore = components["schemas"]["HoleScoreDto"]
 export type ReceivedInvitation = components["schemas"]["ReceivedInvitationDto"]
 
 export const OFFLINE_MESSAGE = "We couldn't reach the server. Check your connection and try again."

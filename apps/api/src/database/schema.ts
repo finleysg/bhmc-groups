@@ -338,6 +338,64 @@ export const roundEntries = mysqlTable(
 	],
 )
 
+/**
+ * One set of scores for a round. Scores belong to this and not to the entry, so that formats where a
+ * team shares one score can have a card for the team.
+ */
+export const scorecards = mysqlTable("scorecards", {
+	id: char({ length: 36 }).primaryKey(),
+	entryId: char("entry_id", { length: 36 })
+		.notNull()
+		.unique()
+		.references(() => roundEntries.id, { onDelete: "cascade" }),
+})
+
+const HOLE_STATUSES = ["strokes", "pickup", "unplayed"] as const
+
+/** The current scores. A card has all 18 from the start, so "unplayed" is never a missing row. */
+export const holeScores = mysqlTable(
+	"hole_scores",
+	{
+		cardId: char("card_id", { length: 36 })
+			.notNull()
+			.references(() => scorecards.id, { onDelete: "cascade" }),
+		// 1 to 18.
+		hole: int().notNull(),
+		status: mysqlEnum(HOLE_STATUSES).notNull(),
+		// Gross. Null unless the status is "strokes".
+		strokes: int(),
+		// Counts changes to this hole.
+		version: int().notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.cardId, table.hole] })],
+)
+
+/** Every change to a score. Rows are only ever added. */
+export const scoreChanges = mysqlTable(
+	"score_changes",
+	{
+		// Made by the device, so a change that is sent twice is made once.
+		id: char({ length: 36 }).primaryKey(),
+		cardId: char("card_id", { length: 36 })
+			.notNull()
+			.references(() => scorecards.id, { onDelete: "cascade" }),
+		hole: int().notNull(),
+		status: mysqlEnum(HOLE_STATUSES).notNull(),
+		strokes: int(),
+		// The version of the hole that this made, from the one before it.
+		version: int().notNull(),
+		changedBy: char("changed_by", { length: 36 })
+			.notNull()
+			.references(() => users.id),
+		// At the time, because the organizer can change.
+		byOrganizer: boolean("by_organizer").notNull(),
+		createdAt: datetime("created_at", { fsp: 3 }).notNull(),
+	},
+	(table) => [
+		unique("score_changes_card_id_hole_version").on(table.cardId, table.hole, table.version),
+	],
+)
+
 /** Email waiting to be sent. Written in the same transaction as the change it is about. */
 export const emailOutbox = mysqlTable(
 	"email_outbox",

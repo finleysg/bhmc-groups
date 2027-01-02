@@ -57,6 +57,13 @@
       "when": 1798852544918,
       "tag": "0007_pairings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1798899968836,
+      "tag": "0008_scores",
+      "breakpoints": true
     }
   ]
 }
