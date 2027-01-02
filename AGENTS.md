@@ -33,6 +33,7 @@ Needs Node 24, pnpm, and Docker. Run `pnpm install` first.
 - Show a player to others only through `toMember()`, which applies their contact-sharing settings. Changes to a group start by locking it (see `GroupsService`).
 - Everyone can read every course, but only members of the group that added it can change it or see that group's name. Saving a course replaces its tees, rating sets, and holes, so copy them into a game instead of referring to them.
 - The outside course directory (golfcourseapi.com) allows 35 requests a day, so reach it only through `DirectoryService`, which looks in `directory_courses` first and counts each request. Its key is `GOLF_COURSE_API_KEY`, in `apps/api/.env.local`. Tests never call it. Its terms don't allow publishing its data, so keep real responses in `samples/`, which git ignores.
+- A round keeps its own copy of its course, and players sign up for a round, not a game. Changes to a game lock its group first. Times are stored in UTC and shown in the course's time zone.
 - Endpoints need a session unless marked `@Public()`.
 - The session cookie needs HTTPS or `localhost`. Safari refuses it on `localhost`, so use another browser there.
 - Pushing a tag such as `v2027.01.01.01` deploys to production. See `docs/deployment.md`.

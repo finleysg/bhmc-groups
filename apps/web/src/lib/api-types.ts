@@ -308,6 +308,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups/{groupId}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GamesController_list"];
+        put?: never;
+        post: operations["GamesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/games/{gameId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GamesController_read"];
+        put: operations["GamesController_update"];
+        post?: never;
+        delete: operations["GamesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/games/{gameId}/cancelled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GamesController_cancel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/games/{gameId}/organizer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GamesController_changeOrganizer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/entries/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GamesController_answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -497,6 +577,110 @@ export interface components {
             updatedAt: string;
             /** @description Only tees with 18 holes, longest first */
             tees: components["schemas"]["DirectoryTeeDto"][];
+        };
+        GameSummaryDto: {
+            id: string;
+            name: string;
+            /** @description As an ISO 8601 time in UTC */
+            startsAt: string;
+            /** @description An IANA name, for showing the time */
+            timeZone: string;
+            /** @description How many are in */
+            playerCount: number;
+            playerLimit: number | null;
+            /**
+             * @description This player's own answer
+             * @enum {string|null}
+             */
+            myStatus: "in" | "waitlisted" | "out" | null;
+            cancelled: boolean;
+        };
+        TeeChoiceDto: {
+            tee: string;
+            /** @description Who the tee's rating is for, such as Men */
+            rating: string;
+        };
+        CreateGameDto: {
+            courseId: string;
+            /** @description The first tee time where the course is, such as 2027-06-12T08:00 */
+            startsAt: string;
+            playerLimit: number | null;
+            /** @description Like startsAt. If null, signup closes when the round starts */
+            signupDeadline: string | null;
+            /** @description Whose hole handicaps are used when one order has to cover everyone */
+            referenceTee: components["schemas"]["TeeChoiceDto"];
+        };
+        EntryDto: {
+            playerId: string;
+            name: string;
+            /** @enum {string} */
+            status: "in" | "waitlisted" | "out";
+            /** @description A plus handicap is negative */
+            handicapIndex: number | null;
+            /** @description Null if the course was changed to one without the player's tee */
+            tee: components["schemas"]["TeeChoiceDto"] | null;
+            notes: string;
+        };
+        RoundDto: {
+            id: string;
+            courseId: string;
+            courseName: string;
+            /** @description An IANA name, for showing the times */
+            timeZone: string;
+            /** @description The rated tees that players can choose */
+            tees: components["schemas"]["TeeChoiceDto"][];
+            referenceTee: components["schemas"]["TeeChoiceDto"];
+            /** @description As an ISO 8601 time in UTC */
+            startsAt: string;
+            playerLimit: number | null;
+            /** @description As an ISO 8601 time in UTC */
+            signupDeadline: string | null;
+            /** @description Whether players can still sign up by themselves */
+            signupOpen: boolean;
+            /** @description Players who answered: in, then waitlisted, then out, each in signup order */
+            entries: components["schemas"]["EntryDto"][];
+        };
+        GameDto: {
+            id: string;
+            name: string;
+            organizerId: string;
+            /** @description Whether this player can change the setup and other players */
+            canManage: boolean;
+            /** @description Nobody can change a cancelled game or answer for it */
+            cancelled: boolean;
+            version: number;
+            rounds: components["schemas"]["RoundDto"][];
+        };
+        UpdateGameDto: {
+            courseId: string;
+            /** @description The first tee time where the course is, such as 2027-06-12T08:00 */
+            startsAt: string;
+            playerLimit: number | null;
+            /** @description Like startsAt. If null, signup closes when the round starts */
+            signupDeadline: string | null;
+            /** @description Whose hole handicaps are used when one order has to cover everyone */
+            referenceTee: components["schemas"]["TeeChoiceDto"];
+            /** @description Whether to copy the course again, to get changes made since it was chosen */
+            refreshCourse: boolean;
+            /** @description The version that the changes were made to */
+            version: number;
+        };
+        CancelGameDto: {
+            /** @description False reinstates the game */
+            cancelled: boolean;
+        };
+        ChangeOrganizerDto: {
+            organizerId: string;
+        };
+        AnswerDto: {
+            /** @enum {string} */
+            status: "in" | "out";
+            /** @description Needed to be in */
+            tee: components["schemas"]["TeeChoiceDto"] | null;
+            /** @description A plus handicap is negative */
+            handicapIndex: number | null;
+            /** @description Only the player can change these, until the round starts */
+            notes: string;
         };
     };
     responses: never;
@@ -1521,6 +1705,432 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameSummaryDto"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGameDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelGameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_changeOrganizer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeOrganizerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+        };
+    };
+    GamesController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                gameId: string;
+                roundId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDto"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

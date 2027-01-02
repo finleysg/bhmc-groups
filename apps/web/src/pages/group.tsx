@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { api, errorMessage, type Group, type Member, OFFLINE_MESSAGE } from "@/lib/api"
 import { formatIndex, formatPhone } from "@/lib/profile-format"
 import { useRequest } from "@/lib/use-request"
+import { GamesCard } from "@/pages/group-games"
 
 type Loaded =
 	{ status: "loading" } | { status: "failed"; message: string } | { status: "loaded"; group: Group }
@@ -61,6 +62,7 @@ function GroupLoader({ groupId, playerId }: { groupId: string; playerId: string 
 	return (
 		<div className="flex max-w-md flex-col gap-4">
 			<h1 className="text-2xl font-bold break-words text-primary">{group.name}</h1>
+			<GamesCard groupId={group.id} />
 			<MembersCard {...props} />
 			<InviteCard {...props} />
 			<LeaveCard {...props} onStale={reload} />

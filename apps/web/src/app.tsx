@@ -14,6 +14,8 @@ import {
 } from "@/pages/course-form"
 import { CourseSearchPage } from "@/pages/course-search"
 import { CoursePage, CoursesPage } from "@/pages/courses"
+import { GamePage } from "@/pages/game"
+import { EditGamePage, NewGamePage } from "@/pages/game-form"
 import { GroupPage } from "@/pages/group"
 import { HomePage } from "@/pages/home"
 import { ProfilePage } from "@/pages/profile"
@@ -113,6 +115,12 @@ function SignedInRoutes(props: { profile: Profile; onChange: (profile: Profile) 
 				<>
 					<Route path="/" element={<HomePage profile={props.profile} />} />
 					<Route path="/groups/:groupId" element={<GroupPage playerId={props.profile.id} />} />
+					<Route path="/groups/:groupId/games/new" element={<NewGamePage />} />
+					<Route
+						path="/groups/:groupId/games/:gameId"
+						element={<GamePage profile={props.profile} />}
+					/>
+					<Route path="/groups/:groupId/games/:gameId/edit" element={<EditGamePage />} />
 					<Route path="/courses" element={<CoursesPage />} />
 					<Route path="/courses/new" element={<CourseSearchPage />} />
 					<Route path="/courses/new/manual" element={<ManualCoursePage />} />

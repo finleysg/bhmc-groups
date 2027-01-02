@@ -1339,6 +1339,640 @@
 					"Directory"
 				]
 			}
+		},
+		"/api/groups/{groupId}/games": {
+			"get": {
+				"operationId": "GamesController_list",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/GameSummaryDto"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			},
+			"post": {
+				"operationId": "GamesController_create",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateGameDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/groups/{groupId}/games/{gameId}": {
+			"get": {
+				"operationId": "GamesController_read",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			},
+			"put": {
+				"operationId": "GamesController_update",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateGameDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			},
+			"delete": {
+				"operationId": "GamesController_remove",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": ""
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/cancelled": {
+			"put": {
+				"operationId": "GamesController_cancel",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CancelGameDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/organizer": {
+			"put": {
+				"operationId": "GamesController_changeOrganizer",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ChangeOrganizerDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
+		},
+		"/api/groups/{groupId}/games/{gameId}/rounds/{roundId}/entries/{playerId}": {
+			"put": {
+				"operationId": "GamesController_answer",
+				"parameters": [
+					{
+						"name": "groupId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "gameId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "roundId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "playerId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/AnswerDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameDto"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorDto"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Games"
+				]
+			}
 		}
 	},
 	"info": {
@@ -2040,6 +2674,368 @@
 					"state",
 					"updatedAt",
 					"tees"
+				]
+			},
+			"GameSummaryDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "As an ISO 8601 time in UTC"
+					},
+					"timeZone": {
+						"type": "string",
+						"description": "An IANA name, for showing the time"
+					},
+					"playerCount": {
+						"type": "number",
+						"description": "How many are in"
+					},
+					"playerLimit": {
+						"type": "number",
+						"nullable": true
+					},
+					"myStatus": {
+						"type": "string",
+						"enum": [
+							"in",
+							"waitlisted",
+							"out"
+						],
+						"nullable": true,
+						"description": "This player's own answer"
+					},
+					"cancelled": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"startsAt",
+					"timeZone",
+					"playerCount",
+					"playerLimit",
+					"myStatus",
+					"cancelled"
+				]
+			},
+			"TeeChoiceDto": {
+				"type": "object",
+				"properties": {
+					"tee": {
+						"type": "string"
+					},
+					"rating": {
+						"type": "string",
+						"description": "Who the tee's rating is for, such as Men"
+					}
+				},
+				"required": [
+					"tee",
+					"rating"
+				]
+			},
+			"CreateGameDto": {
+				"type": "object",
+				"properties": {
+					"courseId": {
+						"type": "string"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "The first tee time where the course is, such as 2027-06-12T08:00"
+					},
+					"playerLimit": {
+						"type": "number",
+						"nullable": true,
+						"minimum": 2,
+						"maximum": 200
+					},
+					"signupDeadline": {
+						"type": "string",
+						"nullable": true,
+						"description": "Like startsAt. If null, signup closes when the round starts"
+					},
+					"referenceTee": {
+						"description": "Whose hole handicaps are used when one order has to cover everyone",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TeeChoiceDto"
+							}
+						]
+					}
+				},
+				"required": [
+					"courseId",
+					"startsAt",
+					"playerLimit",
+					"signupDeadline",
+					"referenceTee"
+				]
+			},
+			"EntryDto": {
+				"type": "object",
+				"properties": {
+					"playerId": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"in",
+							"waitlisted",
+							"out"
+						]
+					},
+					"handicapIndex": {
+						"type": "number",
+						"nullable": true,
+						"description": "A plus handicap is negative"
+					},
+					"tee": {
+						"nullable": true,
+						"description": "Null if the course was changed to one without the player's tee",
+						"type": "object",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TeeChoiceDto"
+							}
+						]
+					},
+					"notes": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"playerId",
+					"name",
+					"status",
+					"handicapIndex",
+					"tee",
+					"notes"
+				]
+			},
+			"RoundDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"courseId": {
+						"type": "string"
+					},
+					"courseName": {
+						"type": "string"
+					},
+					"timeZone": {
+						"type": "string",
+						"description": "An IANA name, for showing the times"
+					},
+					"tees": {
+						"description": "The rated tees that players can choose",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TeeChoiceDto"
+						}
+					},
+					"referenceTee": {
+						"$ref": "#/components/schemas/TeeChoiceDto"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "As an ISO 8601 time in UTC"
+					},
+					"playerLimit": {
+						"type": "number",
+						"nullable": true
+					},
+					"signupDeadline": {
+						"type": "string",
+						"nullable": true,
+						"description": "As an ISO 8601 time in UTC"
+					},
+					"signupOpen": {
+						"type": "boolean",
+						"description": "Whether players can still sign up by themselves"
+					},
+					"entries": {
+						"description": "Players who answered: in, then waitlisted, then out, each in signup order",
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/EntryDto"
+						}
+					}
+				},
+				"required": [
+					"id",
+					"courseId",
+					"courseName",
+					"timeZone",
+					"tees",
+					"referenceTee",
+					"startsAt",
+					"playerLimit",
+					"signupDeadline",
+					"signupOpen",
+					"entries"
+				]
+			},
+			"GameDto": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"organizerId": {
+						"type": "string"
+					},
+					"canManage": {
+						"type": "boolean",
+						"description": "Whether this player can change the setup and other players"
+					},
+					"cancelled": {
+						"type": "boolean",
+						"description": "Nobody can change a cancelled game or answer for it"
+					},
+					"version": {
+						"type": "number"
+					},
+					"rounds": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/RoundDto"
+						}
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"organizerId",
+					"canManage",
+					"cancelled",
+					"version",
+					"rounds"
+				]
+			},
+			"UpdateGameDto": {
+				"type": "object",
+				"properties": {
+					"courseId": {
+						"type": "string"
+					},
+					"startsAt": {
+						"type": "string",
+						"description": "The first tee time where the course is, such as 2027-06-12T08:00"
+					},
+					"playerLimit": {
+						"type": "number",
+						"nullable": true,
+						"minimum": 2,
+						"maximum": 200
+					},
+					"signupDeadline": {
+						"type": "string",
+						"nullable": true,
+						"description": "Like startsAt. If null, signup closes when the round starts"
+					},
+					"referenceTee": {
+						"description": "Whose hole handicaps are used when one order has to cover everyone",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TeeChoiceDto"
+							}
+						]
+					},
+					"refreshCourse": {
+						"type": "boolean",
+						"description": "Whether to copy the course again, to get changes made since it was chosen"
+					},
+					"version": {
+						"type": "number",
+						"description": "The version that the changes were made to"
+					}
+				},
+				"required": [
+					"courseId",
+					"startsAt",
+					"playerLimit",
+					"signupDeadline",
+					"referenceTee",
+					"refreshCourse",
+					"version"
+				]
+			},
+			"CancelGameDto": {
+				"type": "object",
+				"properties": {
+					"cancelled": {
+						"type": "boolean",
+						"description": "False reinstates the game"
+					}
+				},
+				"required": [
+					"cancelled"
+				]
+			},
+			"ChangeOrganizerDto": {
+				"type": "object",
+				"properties": {
+					"organizerId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"organizerId"
+				]
+			},
+			"AnswerDto": {
+				"type": "object",
+				"properties": {
+					"status": {
+						"type": "string",
+						"enum": [
+							"in",
+							"out"
+						]
+					},
+					"tee": {
+						"nullable": true,
+						"description": "Needed to be in",
+						"type": "object",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TeeChoiceDto"
+							}
+						]
+					},
+					"handicapIndex": {
+						"type": "number",
+						"nullable": true,
+						"description": "A plus handicap is negative"
+					},
+					"notes": {
+						"type": "string",
+						"description": "Only the player can change these, until the round starts"
+					}
+				},
+				"required": [
+					"status",
+					"tee",
+					"handicapIndex",
+					"notes"
 				]
 			}
 		}
