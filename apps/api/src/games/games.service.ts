@@ -235,6 +235,11 @@ export class GamesService {
 					.update(pairings)
 					.set({ startsAt: sql`${pairings.startsAt} + interval ${moved * 1000} microsecond` })
 					.where(eq(pairings.roundId, current.id))
+				// So that changes started before the move are refused.
+				await tx
+					.update(rounds)
+					.set({ pairingsVersion: current.pairingsVersion + 1 })
+					.where(eq(rounds.id, current.id))
 			}
 			await tx.update(rounds).set(round).where(eq(rounds.id, current.id))
 			await tx

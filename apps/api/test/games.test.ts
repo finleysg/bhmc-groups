@@ -799,6 +799,22 @@ describe("pairings", () => {
 		])
 	})
 
+	test.each(["07:00", "09:00"])(
+		"refuse changes that were started before the first tee time moved to %s",
+		async (time) => {
+			const { crew, game } = await newField(["Pat", "Sam"])
+			const [pat, sam] = crew.players
+			const changes = [pairing("08:00", pat), pairing("08:10", sam)]
+			const opened = (await change(crew, game, changes).expect(200)).body as GameDto
+			await update(crew, game, { startsAt: `2100-06-12T${time}` }).expect(200)
+			const moved = await read(crew, game)
+			const refused = await change(crew, opened, changes).expect(409)
+			expect(errorMessage(refused)).toContain("changed the pairings")
+			await make(crew, opened).expect(409)
+			expect(await read(crew, game)).toEqual(moved)
+		},
+	)
+
 	test("can be changed after play starts, but not once the game is cancelled", async () => {
 		const { crew, game } = await newField(["Pat", "Sam"])
 		const [pat, sam] = crew.players
